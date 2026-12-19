@@ -40,6 +40,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }   # gitleaks needs full history
       - uses: actions/setup-dotnet@v4
         with: { global-json-file: global.json }
       - name: Vulnerable packages (fail on any)
@@ -73,7 +74,7 @@ jobs:
       - name: Build API image
         run: docker build -f src/Cirvo.Api/Dockerfile -t cirvo-api:ci .
       - name: Trivy image scan
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: cirvo-api:ci
           severity: HIGH,CRITICAL
