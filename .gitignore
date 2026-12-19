@@ -13,7 +13,3 @@ artifacts/
 
 deploy/.env
 
-# Local AI-assistant / IDE tooling
-.claude/
-.agents/
-.mcp.json

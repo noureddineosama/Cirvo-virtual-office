@@ -2,8 +2,6 @@
 **/obj/
 .vs/
 .git/
-.claude/
-.agents/
 TestResults/
 Docs/
 tests/
