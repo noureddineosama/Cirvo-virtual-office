@@ -12,7 +12,7 @@ COPY src/ src/
 RUN dotnet publish src/Cirvo.Api/Cirvo.Api.csproj -c Release --no-restore -o /app /p:UseAppHost=false
 
 # Chiseled: no shell, no package manager, non-root by default.
-FROM mcr.microsoft.com/dotnet/aspnet:11.0-noble-chiseled AS final
+FROM mcr.microsoft.com/dotnet/aspnet:11.0-resolute-chiseled AS final
 WORKDIR /app
 COPY --from=build /app .
 ENV ASPNETCORE_URLS=http://+:8080 DOTNET_EnableDiagnostics=0
