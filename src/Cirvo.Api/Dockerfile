@@ -2,7 +2,7 @@
 # Build context = repository root:  docker build -f src/Cirvo.Api/Dockerfile .
 FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 WORKDIR /src
-COPY global.json Directory.Build.props Directory.Packages.props nuget.config* ./
+COPY global.json Directory.Build.props Directory.Packages.props .editorconfig nuget.config* ./
 COPY src/Cirvo.Domain/Cirvo.Domain.csproj src/Cirvo.Domain/
 COPY src/Cirvo.Application/Cirvo.Application.csproj src/Cirvo.Application/
 COPY src/Cirvo.Infrastructure/Cirvo.Infrastructure.csproj src/Cirvo.Infrastructure/
