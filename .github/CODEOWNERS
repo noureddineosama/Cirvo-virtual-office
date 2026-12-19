@@ -1,0 +1,11 @@
+# Every change needs a review from a code owner (branch protection: "Require review from Code Owners").
+# Replace the handle with a team (e.g. @cirvo/backend) once the GitHub organisation exists.
+*                                   @noureddineosama
+/src/Cirvo.Domain/                  @noureddineosama
+/src/Cirvo.Infrastructure/Persistence/ @noureddineosama
+/deploy/                            @noureddineosama
+/.github/                           @noureddineosama
+/Docs/adr/                          @noureddineosama
+/Docs/threat-model.md               @noureddineosama
+/tests/Cirvo.SecurityTests/         @noureddineosama
+/tests/Cirvo.TenantIsolationTests/  @noureddineosama

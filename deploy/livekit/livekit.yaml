@@ -1,0 +1,12 @@
+# DEV ONLY keys. Production keys live in the secret store and are rotated (runbook: key rotation).
+port: 7880
+rtc:
+  tcp_port: 7881
+  udp_port: 7882
+  use_external_ip: false
+redis:
+  address: redis:6379
+keys:
+  devkey: devsecret_change_me_for_anything_but_local_dev_0123456789
+logging:
+  level: info

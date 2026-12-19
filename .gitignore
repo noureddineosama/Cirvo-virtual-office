@@ -1,0 +1,15 @@
+bin/
+obj/
+.vs/
+.idea/
+*.user
+*.suo
+TestResults/
+*.log
+.env
+appsettings.*.local.json
+secrets.json
+artifacts/
+
+deploy/.env
+
