@@ -1,0 +1,19 @@
+bin/
+obj/
+.vs/
+.idea/
+*.user
+*.suo
+TestResults/
+*.log
+.env
+appsettings.*.local.json
+secrets.json
+artifacts/
+
+deploy/.env
+
+# Local AI-assistant / IDE tooling
+.claude/
+.agents/
+.mcp.json
