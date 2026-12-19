@@ -26,7 +26,7 @@ jobs:
     if: needs.guard.outputs.enabled == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: zaproxy/action-api-scan@v0.9.0
+      - uses: zaproxy/action-api-scan@v0.10.0
         with:
           target: ${{ env.STAGING_URL }}/openapi/v1.json
           fail_action: true
