@@ -37,7 +37,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with: { global-json-file: global.json }
       # Scenarios (smoke/load nightly; stress/spike/soak weekly) are added by the phases that own the hot paths (ADR-013).
       - run: dotnet run --project tests/Cirvo.LoadTests -c Release
