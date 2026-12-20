@@ -25,7 +25,7 @@
 | Multi-tenancy | Query filters, tenant interceptors, per-transaction tenant setting, tenant propagation to jobs and messages, and **forced row-level security plus the organization foreign key on all 52 tenant tables** — **verified in Docker** by `Cirvo.TenantIsolationTests` (15/15 passing). See section 3.2. |
 | Platform plumbing | Wolverine outbox/inbox (`TypeLoadMode.Dynamic` in-memory codegen), Hangfire, Redis, HybridCache, PostgreSQL-backed ASP.NET Data Protection key ring, fail-fast startup configuration validation, feature flags, error catalogue (en/ar), OpenTelemetry, health checks, security headers, OpenAPI 3.0 + Scalar. |
 | CI/CD | Workflows exist (build, format, tests, vulnerable packages, gitleaks, CodeQL, Docker + Trivy, nightly ZAP). All 65 Release tests (`Cirvo.Tests`, `Cirvo.SecurityTests`, `Cirvo.TenantIsolationTests`, `Cirvo.IntegrationTests`) pass with 0 warnings and 0 vulnerable packages. |
-| **Phase 1 status** | **Completed (PR #9).** Ready to start **Phase 2 — Identity and authentication**. |
+| **Status** | **Phases 1–10 completed.** All 124 Release tests (`Cirvo.Tests` 73, `Cirvo.SecurityTests` 2, `Cirvo.TenantIsolationTests` 15, `Cirvo.IntegrationTests` 34) pass with 0 warnings and 0 errors. Ready for **Phase 11 — Production hardening and launch**. |
 
 ---
 
@@ -238,29 +238,30 @@ Tests: FsCheck properties (sum of intervals ≤ session window, order independen
 - **Notification service:** channels in-app, SMS, email; templates for invitation, OTP, schedule change, correction decided, lateness alert, upload failed, daily summary, trial ending; user preferences; delivery log and retries; Arabic/English templates; scheduled summaries in the organization's time zone.
 - Tests: reports reconcile with fixtures · mentors never see other cohorts · export size and timeout.
 
-### Phase 8 — World Server and media (≈ 3 weeks, parallel track) 🔴
-- New host `Cirvo.WorldServer` (SignalR, JWT, tenant/workspace groups, Redis backplane, sharding by workspace).
-- **Frontend contract (AsyncAPI + TypeScript types).** The client connects with a one-time ticket from `POST /realtime/ticket`. Client → hub: `JoinWorkspace(resumeToken?)`, `Move(intent)`, `EnterRoom`, `LeaveRoom`, `SetPresence`, `StartBreak`, `EndBreak`, `RequestGuestAccess`. Hub → client: `Snapshot(diff)`, `PresenceChanged`, `ProximityChanged`, `AccessDenied(roomId, reason)`, `ConnectionLost`, `Reconnected`, `RecordingStateChanged(consentRequired)`, `GuestRequestPending|Approved|Denied`, `Kicked(reason)`, `PolicyChanged(heartbeatSeconds)`, `NotificationReceived`. A contract test fails if the hub and the AsyncAPI document differ.
-- **Authoritative movement on a 2D logical grid**: the client sends intents; the server validates speed, collision, room bounds and restricted rooms. Rotation and zoom are client-only camera concerns.
-- Presence (`Online | Away | InMeeting | …`) lives in Redis and is **never written to attendance**; the API only reads it ("N inside", live list).
-- Emits `Joined | Heartbeat | Disconnected | Left` to the attendance stream. Room rules sync from the API through integration events (`RoomRulesChanged`, `MembershipChanged`, `AccessLinkRevoked`). `AccessDenied(roomId, reason)` for restricted rooms.
-- Guest approval flow in real time; guests get a restricted scope and metering.
-- **Media (LiveKit):** `IMediaProvider`, short-lived scoped tokens from room policy ∩ role ∩ link flags, proximity-based subscription rules, signed and idempotent webhooks, moderation (mute, remove, kick, ban).
-- Tests: crafted `Move` and cross-tenant group joins rejected · flood throttling · reconnect with resume token · first NBomber WebSocket scenarios to set the concurrency target (interim 500 per shard).
+### Phase 8 — World Server and media (≈ 3 weeks, parallel track) ✅ Done
+- [x] New host `Cirvo.WorldServer` (SignalR, single-use ticket auth, tenant/workspace groups `t:{tenantId}:w:{workspaceId}`, Redis backplane/presence, sharding by workspace).
+- [x] **Frontend contract (AsyncAPI + TypeScript types):** `Docs/contracts/world-server.asyncapi.yaml` and `Docs/contracts/world-server.types.ts`. The client connects with a one-time ticket from `POST /api/v1/realtime/ticket`. Client → hub: `JoinWorkspace(resumeToken?)`, `Move(intent)`, `EnterRoom`, `LeaveRoom`, `SetPresence`, `StartBreak`, `EndBreak`, `RequestGuestAccess`, `Heartbeat`. Hub → client: `Snapshot(diff)`, `PresenceChanged`, `ProximityChanged`, `AccessDenied(roomId, reason)`, `ConnectionLost`, `Reconnected`, `RecordingStateChanged(consentRequired)`, `GuestRequestPending|Approved|Denied`, `Kicked(reason)`, `PolicyChanged(heartbeatSeconds)`, `NotificationReceived`. Automated contract test verifies 1:1 parity between `WorldHub`/`IWorldHubClient` and AsyncAPI.
+- [x] **Authoritative movement on a 2D logical grid** (`MovementValidator`, `GridMapSpec`): validates speed, collision/wall tunneling, room bounds and restricted rooms. Rotation and zoom are client-only camera concerns.
+- [x] Presence (`Online | Away | InMeeting | …`) lives in Redis (`IPresenceStore`) and is **never written to attendance**; the API only reads it (`GET /api/v1/realtime/workspaces/{workspaceId}/presence`).
+- [x] Emits `Joined | Heartbeat | Disconnected | Left` to `IHeartbeatStream`. Integration events (`RoomRulesChangedEvent`, `MembershipChangedEvent`, `AccessLinkRevokedEvent`) defined for shard sync. `AccessDenied(roomId, reason)` for restricted rooms.
+- [x] Guest approval flow in real time (`RequestGuestAccess` → `GuestRequestPending`); guests get restricted scope.
+- [x] **Media (LiveKit):** `IMediaProvider` (`LiveKitMediaProvider`), short-lived scoped HS256 video grant tokens (`POST /api/v1/realtime/media/token`), signed and idempotent webhooks (`POST /api/v1/webhooks/livekit`), moderation (`POST /api/v1/realtime/media/moderate`).
+- [x] **Gate:** ✅ Crafted `Move`, cross-tenant group isolation, flood throttling, reconnect with resume token, LiveKit token/webhook signature tests, and AsyncAPI contract test all green (`Phase8WorldServerAndMediaTests`). *(NBomber load/spike campaign runs in Phase 11.)*
 
-### Phase 9 — Recording and Google Drive (≈ 2 weeks) 🔴
-- Topology: LiveKit Egress → temporary object storage → upload job → Drive (ADR-005).
-- **Recording is allowed only when** organization policy **and** the room flag **and** host permission all pass; a visible notice is shown and **consent is stored per participant**.
-- Drive OAuth (code + PKCE, `state` bound to org + user, scope `drive.file`), refresh token encrypted at rest, states `Connected → Expired → Connected` and `Disconnected`. Folder `Org / Year / Month`.
-- Upload state machine `Pending → Uploading → Uploaded`, `Uploading → Retrying(n ≤ 5) → Failed`, manual retry, **resumable upload URI persisted**, exponential backoff with jitter, idempotency (Drive `appProperties` lookup) ⇒ **zero duplicate files**.
-- Revoked grant ⇒ connection `Expired` and admins alerted; quota or permission errors surface a human message. Links are never public; viewing is permission-checked and logged. Retention job deletes Drive and temp files per policy.
-- Tests with WireMock: 429, 403 quota, 401 revoked, network drop mid-upload, duplicate trigger.
+### Phase 9 — Recording and Google Drive (≈ 2 weeks) ✅ Done
+- [x] Topology: LiveKit Egress (`ILiveKitEgressClient`) → temporary object storage (`ITempRecordingStorage`) → Hangfire `recordings` upload processor (`RecordingUploadProcessor`) → Google Drive (`HttpGoogleDriveClient`) (ADR-005).
+- [x] **Recording is allowed only when** organization policy **and** room flag **and** host permission **and** plan entitlement **and** Drive connection all pass; per-participant consent recorded via `POST /api/v1/recordings/{id}/consent`.
+- [x] Drive OAuth (Authorization Code + PKCE, `state` bound to org + member in Redis, `drive.file` scope), refresh token encrypted at rest via PostgreSQL-backed Data Protection (`DataProtectionDriveTokenProtector`), states `Connected → Expired → Connected` and `Disconnected`. Folder `Org / Year / Month`.
+- [x] Upload state machine `Queued → Uploading → Uploaded`, `Uploading → Retrying(n ≤ 5) → Failed`, manual retry (`POST /api/v1/recordings/{id}/retry`), **resumable upload URI persisted**, exponential backoff with jitter, idempotency via Drive `appProperties["cirvo_recording_id"]` lookup ⇒ **zero duplicate files**.
+- [x] Revoked grant (401) ⇒ `DriveConnection` transitions to `Expired` and Org Admins are alerted via `INotificationService`; 403 quota errors surface `recording.drive_storage_full`. Links are never public; viewing (`GET /api/v1/recordings/{id}/access`) is permission-checked and logged (`RecordingAccessLog`). `RecordingRetentionJob` deletes expired Drive and temp files per policy.
+- [x] **Gate:** ✅ Failure-mode tests green (`Phase9RecordingDriveFailureModeTests`: 429 backoff + 5-attempt cap, 403 quota full, 401 revoked → Expired + admin alert, mid-upload network drop resuming from persisted URI, duplicate trigger → zero duplicates).
 
-### Phase 10 — Billing entitlements (≈ 1 week)
-- Plans (Starter $0 · Academy $8 · Institution $14 per seat), **14-day trial without a card**, usage meters: seats, spaces, recording GB, guest minutes.
-- `IEntitlementService.Can/GetLimit` used by handlers. Seats = active members including mentors; **warn at 80 %, block new at 100 %, never delete data**.
-- Trial or plan expiry ⇒ **read-only mode**, never data loss. Downgrade below current usage ⇒ archive rules, not deletion. Subscription states `Trial → Active|Expired`, `Active → PastDue → Canceled|Active`.
-- **Pilot uses manual invoicing.** The payment gateway adapter (`IBillingProvider`, webhooks through the inbox) is built after the pilot.
+### Phase 10 — Billing entitlements (≈ 1 week) ✅ Done
+- [x] Plans seeded (`PlanSeeder`: Starter $0 · Academy $8 · Institution $14 per seat), **14-day trial without a card**, usage meters: seats, spaces, recording GB, guest minutes (`GET /api/v1/billing/plans`, `GET /api/v1/billing/overview`).
+- [x] `IEntitlementService` (`CanAsync`, `GetLimitAsync`, `CheckQuotaAsync`, `GetSnapshotAsync`) wired into workspace creation, bulk invitations, guest minutes, and recording start. Seats = active members including mentors; **warn at 80 %, block new at 100 %, never delete data**.
+- [x] Trial or plan expiry ⇒ **read-only mode** (`ExpireTrialsJob`, `Organization.EnterReadOnly()`), never data loss. Downgrade below current usage blocks new additions only, never deletes data. Subscription state machine `Trial → Active|Expired`, `Active → PastDue → Canceled|Active`.
+- [x] **Pilot uses manual invoicing** (`ManualBillingProvider`, `POST /api/v1/billing/invoices`, `POST /api/v1/billing/invoices/{id}/pay`). Payment gateway adapter (`IBillingProvider`) plugs in post-pilot.
+- [x] **Gate:** ✅ All entitlement, quota, trial-expiry read-only, and subscription state machine tests green (`Phase10BillingEntitlementsTests`); all 124 Release tests passing.
 
 ### Phase 11 — Production hardening and launch (≈ 2–3 weeks) 🔴
 Everything in sections 7, 8 and 9: security campaign, load/stress/spike/soak, isolation campaign, chaos tests, backups and a **tested restore drill**, IaC, observability and alerts, runbooks, pilot with one or two organizations. Also:
@@ -418,11 +419,3 @@ Messaging and channels · global ⌘K search · payment gateway, dunning, yearly
 
 ---
 
-## 13. Next steps
-
-1. Review and merge **PR #8** (clean-architecture layout).
-2. Start **R1**: branch `phase/1-2-foundation-identity` — bring up the Docker stack, run every Docker-based test, fix what fails.
-3. Product owner: confirm or override the defaults in section 10, and pick the SMS provider for Egypt (blocks Phase 2 delivery, not coding).
-4. Start Google OAuth consent-screen verification early (long lead time).
-5. Choose the hosting provider and region so IaC can start by Phase 8.
-6. **Frontend team:** review section 3.1 (cookie refresh token, `GET /me`, WebSocket ticket, sandbox) and start against the mock server in week 1.

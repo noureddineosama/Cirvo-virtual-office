@@ -64,6 +64,14 @@ public sealed class Organization : GlobalAggregate<OrganizationId>
 
     public void Activate() => Status = OrganizationStatus.Active;
 
+    public void EnterReadOnly()
+    {
+        if (Status is OrganizationStatus.Trial or OrganizationStatus.Active)
+        {
+            Status = OrganizationStatus.ReadOnly;
+        }
+    }
+
     public void Suspend(string reason, DateTimeOffset now)
     {
         Status = OrganizationStatus.Suspended;

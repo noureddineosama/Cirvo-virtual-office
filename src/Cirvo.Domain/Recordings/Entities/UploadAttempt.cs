@@ -34,4 +34,28 @@ public sealed class UploadAttempt : TenantRecord<UploadAttemptId>
         Outcome = UploadOutcome.InProgress,
         StartedAt = now,
     };
+
+    public void CompleteSucceeded(int httpStatus, DateTimeOffset finishedAt)
+    {
+        Outcome = UploadOutcome.Succeeded;
+        HttpStatus = httpStatus;
+        ErrorCode = null;
+        FinishedAt = finishedAt;
+    }
+
+    public void CompleteRetryable(int? httpStatus, string errorCode, DateTimeOffset finishedAt)
+    {
+        Outcome = UploadOutcome.Retryable;
+        HttpStatus = httpStatus;
+        ErrorCode = errorCode;
+        FinishedAt = finishedAt;
+    }
+
+    public void CompleteFailed(int? httpStatus, string errorCode, DateTimeOffset finishedAt)
+    {
+        Outcome = UploadOutcome.Failed;
+        HttpStatus = httpStatus;
+        ErrorCode = errorCode;
+        FinishedAt = finishedAt;
+    }
 }

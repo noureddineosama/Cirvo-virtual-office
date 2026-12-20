@@ -15,6 +15,7 @@ namespace Cirvo.Application.Features.Members;
 
 internal sealed class BulkInviteMembersCommandHandler(
     ITenancyStore tenancyStore,
+    IEntitlementService entitlements,
     IPhoneNumberParser phoneParser,
     IJwtTokenService tokenService,
     ISmsSender smsSender,
@@ -30,6 +31,12 @@ internal sealed class BulkInviteMembersCommandHandler(
         if (org is null || !org.CanCreateContent)
         {
             return Error.Forbidden(ErrorCodes.Organization.CannotCreateContent, "Organization cannot invite members in its current status.");
+        }
+
+        var seatQuota = await entitlements.CheckQuotaAsync(UsageMeterKey.Seats, request.Phones.Count, cancellationToken);
+        if (!seatQuota.Allowed)
+        {
+            return Error.Forbidden(seatQuota.ErrorCode ?? ErrorCodes.Billing.PlanLimitReached, seatQuota.Message ?? "Seat limit reached.");
         }
 
         var role = await tenancyStore.FindRoleByCodeAsync(request.RoleCode.Trim(), cancellationToken);
