@@ -1,4 +1,4 @@
-using Cirvo.Domain.Abstractions;
+using Cirvo.Domain.Common;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;

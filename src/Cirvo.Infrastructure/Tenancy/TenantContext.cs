@@ -1,10 +1,13 @@
-using Cirvo.Application.Context;
-using Cirvo.Domain.Identifiers;
+using Cirvo.Application.Common.Interfaces;
+using Cirvo.Domain.Common.Identifiers;
 
 namespace Cirvo.Infrastructure.Tenancy;
 
-/// <summary>Scoped holder of the current tenant. Set by API middleware, Hangfire job filter or message middleware.</summary>
-internal sealed class TenantContext : ITenantContextAccessor
+/// <summary>
+/// Scoped holder of the current tenant. Set by API middleware, the Hangfire job filter or message middleware, and mirrored
+/// into <see cref="AmbientTenant"/> so code outside the DI scope (for example EF interceptors) can read it.
+/// </summary>
+internal sealed class TenantContext : ITenantContextAccessor, ITenantContext
 {
     public bool IsResolved => TenantId is not null;
 
@@ -21,25 +24,12 @@ internal sealed class TenantContext : ITenantContextAccessor
         }
 
         TenantId = tenantId;
+        AmbientTenant.Current = tenantId;
     }
 
-    public void Clear() => TenantId = null;
-}
-
-internal sealed class CorrelationContext : ICorrelationContext
-{
-    public string CorrelationId { get; set; } = Guid.NewGuid().ToString("N");
-}
-
-internal sealed class IdempotencyKeyAccessor : IIdempotencyKeyAccessor
-{
-    public string? Key { get; set; }
-}
-
-/// <summary>Cache / Redis key conventions. Every tenant-owned key is prefixed <c>t:{tenantId}:</c>.</summary>
-public static class TenantKeys
-{
-    public static string For(TenantId tenantId, string key) => $"t:{tenantId}:{key}";
-
-    public static string Workspace(TenantId tenantId, Guid workspaceId) => For(tenantId, $"w:{workspaceId}");
+    public void Clear()
+    {
+        TenantId = null;
+        AmbientTenant.Current = null;
+    }
 }

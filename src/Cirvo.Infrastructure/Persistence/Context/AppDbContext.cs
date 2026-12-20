@@ -1,21 +1,21 @@
 using System.Linq.Expressions;
 using System.Reflection;
-using Cirvo.Application.Context;
-using Cirvo.Application.Persistence;
-using Cirvo.Domain.Abstractions;
-using Cirvo.Domain.Identifiers;
-using Cirvo.Domain.Primitives;
+using Cirvo.Application.Common.Interfaces;
+using Cirvo.Domain.Common;
+using Cirvo.Domain.Common.Identifiers;
+using Cirvo.Infrastructure.Persistence.Configurations;
+using Cirvo.Infrastructure.Persistence.Converters;
 using Microsoft.EntityFrameworkCore;
 
-namespace Cirvo.Infrastructure.Persistence;
+namespace Cirvo.Infrastructure.Persistence.Context;
 
 /// <summary>
 /// The single application DbContext (Clean Architecture, one database). Applies: tenant + soft-delete query filters,
 /// <c>xmin</c> optimistic concurrency and strongly-typed id converters. Entity mappings live in <c>Persistence/Configurations</c>.
 /// </summary>
-public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ITenantContext tenantContext) : DbContext(options), IUnitOfWork
+public sealed partial class AppDbContext(DbContextOptions<AppDbContext> options, ITenantContext tenantContext) : DbContext(options), IUnitOfWork
 {
-    public DbSet<Cirvo.Domain.Pings.PingRecord> PingRecords => Set<Cirvo.Domain.Pings.PingRecord>();
+    public DbSet<Cirvo.Domain.Pings.Entities.PingRecord> PingRecords => Set<Cirvo.Domain.Pings.Entities.PingRecord>();
 
     private static readonly MethodInfo TenantFilterMethod =
         typeof(AppDbContext).GetMethod(nameof(ApplyTenantFilter), BindingFlags.NonPublic | BindingFlags.Static)!;
@@ -53,7 +53,11 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ITenant
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema("app");
+        RegisterDomainEntities(modelBuilder);
         modelBuilder.ApplyConfigurationsFromAssembly(GetType().Assembly);
+        NormalizeKeysAndTables(modelBuilder);
+        ModelRelationships.Configure(modelBuilder);
+        ApplyColumnConventions(modelBuilder);
 
         foreach (var entityType in modelBuilder.Model.GetEntityTypes().Where(e => !e.IsOwned() && e.BaseType is null))
         {
@@ -80,6 +84,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ITenant
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
+        ConfigureColumnTypeConventions(configurationBuilder);
         var idTypes = StronglyTypedIdTypes().Distinct();
         foreach (var idType in idTypes)
         {

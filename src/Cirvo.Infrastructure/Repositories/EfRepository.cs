@@ -1,10 +1,11 @@
 using Ardalis.Specification;
 using Ardalis.Specification.EntityFrameworkCore;
-using Cirvo.Application.Persistence;
-using Cirvo.Domain.Primitives;
+using Cirvo.Application.Common.Interfaces;
+using Cirvo.Domain.Common;
+using Cirvo.Infrastructure.Persistence.Context;
 using Microsoft.EntityFrameworkCore;
 
-namespace Cirvo.Infrastructure.Persistence;
+namespace Cirvo.Infrastructure.Repositories;
 
 /// <summary>Generic aggregate repository. Specifications encapsulate filters; no <c>IQueryable</c> leaks out.</summary>
 public class EfRepository<TAggregate>(AppDbContext context) : IRepository<TAggregate>

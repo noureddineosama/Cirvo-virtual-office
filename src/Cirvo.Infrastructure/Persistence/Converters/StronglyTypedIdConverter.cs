@@ -1,8 +1,8 @@
 using System.Linq.Expressions;
-using Cirvo.Domain.Identifiers;
+using Cirvo.Domain.Common.Identifiers;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
-namespace Cirvo.Infrastructure.Persistence;
+namespace Cirvo.Infrastructure.Persistence.Converters;
 
 /// <summary>Stores any <see cref="IStronglyTypedId"/> struct as a PostgreSQL <c>uuid</c>.</summary>
 public sealed class StronglyTypedIdConverter<TId>() : ValueConverter<TId, Guid>(ToProvider(), FromProvider())
