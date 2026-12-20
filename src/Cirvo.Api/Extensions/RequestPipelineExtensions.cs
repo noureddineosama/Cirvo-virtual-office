@@ -1,10 +1,9 @@
 using Cirvo.Api.Middleware;
 using Cirvo.Infrastructure.Jobs;
-using Scalar.AspNetCore;
 
 namespace Cirvo.Api.Extensions;
 
-/// <summary>Middleware ordering lives here so <c>Program.cs</c> reads as a table of contents.</summary>
+/// <summary>HTTP middleware ordering and endpoint mapping.</summary>
 internal static class RequestPipelineExtensions
 {
     public static WebApplication UseApiPipeline(this WebApplication app)
@@ -27,19 +26,10 @@ internal static class RequestPipelineExtensions
         app.UseMiddleware<CurrentUserMiddleware>();
         app.UseAuthorization();
 
-        app.MapApiReference();
+        app.MapApiDocumentation();
         app.UseCirvoHangfireDashboard(app.Configuration, app.Environment);
         app.MapControllers();
         app.MapApiHealthChecks();
         return app;
-    }
-
-    private static void MapApiReference(this WebApplication app)
-    {
-        if (app.Environment.IsDevelopment() || app.Environment.IsStaging())
-        {
-            app.MapOpenApi();
-            app.MapScalarApiReference("/scalar");
-        }
     }
 }

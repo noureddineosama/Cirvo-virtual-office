@@ -14,6 +14,10 @@
     <PackageReference Include="AspNetCore.HealthChecks.Redis" />
   </ItemGroup>
   <ItemGroup>
+    <!-- Wolverine writes generated handlers here when it runs from the source tree; they are runtime artifacts, never compiled in. -->
+    <Compile Remove="Internal/**" />
+  </ItemGroup>
+  <ItemGroup>
     <InternalsVisibleTo Include="Cirvo.Tests" />
   </ItemGroup>
 </Project>

@@ -77,8 +77,12 @@ public class ArchitectureTests
             .GetResult().IsSuccessful.Should().BeTrue();
 
     [Fact]
-    public void Only_the_composition_root_references_infrastructure_from_the_api() =>
-        Types.InAssembly(Api).That().DoNotHaveName("Program").And().DoNotResideInNamespace("Cirvo.Api.Extensions")
+    public void Only_the_composition_root_references_infrastructure_from_the_api()
+    {
+        var result = Types.InAssembly(Api).That().DoNotHaveName("Program").And().DoNotResideInNamespace("Cirvo.Api.Extensions")
             .ShouldNot().HaveDependencyOn("Cirvo.Infrastructure")
-            .GetResult().IsSuccessful.Should().BeTrue();
+            .GetResult();
+
+        result.IsSuccessful.Should().BeTrue($"offenders: {string.Join(", ", result.FailingTypeNames ?? [])}");
+    }
 }

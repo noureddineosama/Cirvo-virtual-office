@@ -8,12 +8,31 @@ using Testcontainers.PostgreSql;
 namespace Cirvo.TenantIsolationTests;
 
 /// <summary>
-/// A real PostgreSQL 17 with the production role setup (<c>deploy/db/01-roles.sql</c>) and the real EF migrations applied as the
-/// owner role. Tests then connect as the low-privilege <c>cirvo_app</c> role exactly like the API does.
-/// Requires Docker (CI runners have it).
+/// A real PostgreSQL 17 with the low-privilege <c>cirvo_app</c> role and EF Core migrations applied as the owner role.
+/// Tests then connect as <c>cirvo_app</c> exactly like the API does. Requires Docker.
 /// </summary>
 public sealed class PostgresFixture : IAsyncLifetime
 {
+    private const string RoleAndSchemaSql = """
+        DO $$
+        BEGIN
+            IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'cirvo_app') THEN
+                CREATE ROLE cirvo_app LOGIN PASSWORD 'cirvo_app_dev' NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;
+            END IF;
+        END
+        $$;
+        GRANT CONNECT ON DATABASE cirvo TO cirvo_app;
+        GRANT USAGE ON SCHEMA public TO cirvo_app;
+        CREATE SCHEMA IF NOT EXISTS app AUTHORIZATION cirvo_owner;
+        CREATE SCHEMA IF NOT EXISTS platform AUTHORIZATION cirvo_owner;
+        GRANT USAGE ON SCHEMA app, platform TO cirvo_app;
+        ALTER DEFAULT PRIVILEGES FOR ROLE cirvo_owner IN SCHEMA app GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO cirvo_app;
+        ALTER DEFAULT PRIVILEGES FOR ROLE cirvo_owner IN SCHEMA platform GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO cirvo_app;
+        CREATE SCHEMA IF NOT EXISTS messaging AUTHORIZATION cirvo_app;
+        CREATE SCHEMA IF NOT EXISTS hangfire AUTHORIZATION cirvo_app;
+        CREATE SCHEMA IF NOT EXISTS dataprotection AUTHORIZATION cirvo_app;
+        """;
+
     public static readonly Guid TenantA = Guid.Parse("11111111-1111-1111-1111-111111111111");
     public static readonly Guid TenantB = Guid.Parse("22222222-2222-2222-2222-222222222222");
 
@@ -35,16 +54,27 @@ public sealed class PostgresFixture : IAsyncLifetime
         await using (var connection = new NpgsqlConnection(OwnerConnectionString))
         {
             await connection.OpenAsync();
-            await using var roles = new NpgsqlCommand(await File.ReadAllTextAsync(FindRepoFile("deploy", "db", "01-roles.sql")), connection);
-            await roles.ExecuteNonQueryAsync();
+            await using var command = new NpgsqlCommand(RoleAndSchemaSql, connection);
+            await command.ExecuteNonQueryAsync();
         }
 
-        var options = new DbContextOptionsBuilder<AppDbContext>()
+        var appOptions = new DbContextOptionsBuilder<AppDbContext>()
             .UseNpgsql(OwnerConnectionString, npgsql => npgsql.MigrationsHistoryTable("__ef_migrations", "app"))
             .UseSnakeCaseNamingConvention()
             .Options;
-        await using var context = new AppDbContext(options, new NoTenant());
-        await context.Database.MigrateAsync();
+        await using (var appContext = new AppDbContext(appOptions, new NoTenant()))
+        {
+            await appContext.Database.MigrateAsync();
+        }
+
+        var platformOptions = new DbContextOptionsBuilder<PlatformDbContext>()
+            .UseNpgsql(OwnerConnectionString, npgsql => npgsql.MigrationsHistoryTable("__ef_migrations", "platform"))
+            .UseSnakeCaseNamingConvention()
+            .Options;
+        await using (var platformContext = new PlatformDbContext(platformOptions))
+        {
+            await platformContext.Database.MigrateAsync();
+        }
 
         await SeedAsync();
     }
@@ -89,26 +119,12 @@ public sealed class PostgresFixture : IAsyncLifetime
         await command.ExecuteNonQueryAsync();
     }
 
-    private static string FindRepoFile(params string[] parts)
-    {
-        for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
-        {
-            var candidate = Path.Combine([directory.FullName, .. parts]);
-            if (File.Exists(candidate))
-            {
-                return candidate;
-            }
-        }
-
-        throw new FileNotFoundException($"Could not find {Path.Combine(parts)} above {AppContext.BaseDirectory}.");
-    }
-
     private sealed class NoTenant : ITenantContext
     {
         public bool IsResolved => false;
 
         public TenantId? TenantId => null;
 
-        public TenantId RequireTenantId() => throw new InvalidOperationException("Migrations run without a tenant.");
+        public TenantId RequireTenantId() => throw new InvalidOperationException();
     }
 }

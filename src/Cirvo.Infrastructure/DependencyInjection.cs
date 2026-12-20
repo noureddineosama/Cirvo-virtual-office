@@ -1,5 +1,6 @@
 using Cirvo.Application.Common.Interfaces;
 using Cirvo.Infrastructure.Caching;
+using Cirvo.Infrastructure.DataProtection;
 using Cirvo.Infrastructure.Dispatching;
 using Cirvo.Infrastructure.Idempotency;
 using Cirvo.Infrastructure.Identity;
@@ -40,7 +41,8 @@ public static class DependencyInjection
             .AddBackgroundJobs(configuration, connectionString)
             .AddWebhooks()
             .AddMessaging(configuration, connectionString)
-            .AddFeatureFlags();
+            .AddFeatureFlags()
+            .AddCirvoDataProtection(connectionString);
     }
 
     private static IServiceCollection AddCqrsDispatching(this IServiceCollection services)

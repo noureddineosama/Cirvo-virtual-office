@@ -6,7 +6,7 @@ using Serilog;
 
 namespace Cirvo.Api.Extensions;
 
-/// <summary>Logging, traces and metrics (roadmap section 13). Always instrumented; exported over OTLP only when an endpoint is configured.</summary>
+/// <summary>Logging, traces and metrics. Always instrumented; exported over OTLP only when an endpoint is configured.</summary>
 internal static class ObservabilityExtensions
 {
     public static IHostBuilder UseStructuredLogging(this IHostBuilder host) =>
