@@ -151,6 +151,15 @@ public static class ErrorCodes
         public const string WebhookSignatureInvalid = "realtime.webhook_signature_invalid";
     }
 
+    public static class Messaging
+    {
+        public const string ChannelNotFound = "messaging.channel_not_found";
+        public const string MessageNotFound = "messaging.message_not_found";
+        public const string NotChannelMember = "messaging.not_channel_member";
+        public const string ChannelArchived = "messaging.channel_archived";
+        public const string CannotModifyOthersMessage = "messaging.cannot_modify_others_message";
+    }
+
     public static class Feature
     {
         public const string Disabled = "feature.disabled";

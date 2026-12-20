@@ -16,6 +16,7 @@ public static class DependencyInjection
         services.AddSingleton<IRealtimeTicketStore, RedisRealtimeTicketStore>();
         services.AddSingleton<IHeartbeatStream, RedisHeartbeatStream>();
         services.AddSingleton<WorkspaceShardManager>();
+        services.AddHostedService<ChatRedisSubscriberService>();
 
         services.AddSignalR(options =>
         {

@@ -64,6 +64,14 @@ channels:
             roomId: { type: string, format: uuid }
       Heartbeat:
         summary: Emit verified presence heartbeat to the attendance stream
+      JoinChannel:
+        summary: Subscribe to real-time messages and typing events for a tenant chat channel
+      LeaveChannel:
+        summary: Unsubscribe from a chat channel
+      SendChannelMessage:
+        summary: Broadcast a real-time chat message to a channel group
+      SendTyping:
+        summary: Broadcast typing indicator to other members in a chat channel
   hubToClient:
     address: /hubs/world#server
     messages:
@@ -93,3 +101,7 @@ channels:
         summary: Organization heartbeat or reconnect policy changed
       NotificationReceived:
         summary: Real-time in-app notification pushed to the participant
+      MessageReceived:
+        summary: Real-time chat message created, edited, or deleted in a subscribed channel
+      TypingChanged:
+        summary: Participant started or stopped typing in a subscribed channel

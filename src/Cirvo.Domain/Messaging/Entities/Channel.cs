@@ -24,4 +24,23 @@ public sealed class Channel : TenantAggregate<ChannelId>
     public DateTimeOffset? ArchivedAt { get; private set; }
 
     public static Channel Create(ChannelKind kind, string? name, TeamId? teamId) => new() { Id = ChannelId.New(), Kind = kind, Name = name, TeamId = teamId };
+
+    public bool IsArchived => ArchivedAt.HasValue;
+
+    public void Rename(string name) => Name = Guard.AgainstNullOrWhiteSpace(name, nameof(name)).Trim();
+
+    public void Archive(DateTimeOffset now) => ArchivedAt = now;
+
+    public ChannelMember AddMember(MemberId memberId)
+    {
+        var existing = _members.FirstOrDefault(m => m.MemberId == memberId);
+        if (existing is not null)
+        {
+            return existing;
+        }
+
+        var member = ChannelMember.Join(Id, memberId);
+        _members.Add(member);
+        return member;
+    }
 }

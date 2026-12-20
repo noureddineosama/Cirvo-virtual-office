@@ -198,6 +198,8 @@ public static class DependencyInjection
     {
         services.Configure<LiveKitOptions>(configuration.GetSection(LiveKitOptions.SectionName));
         services.AddSingleton<IRealtimeTicketStore, RedisRealtimeTicketStore>();
+        services.AddSingleton<IChatRealtimePublisher, RedisChatRealtimePublisher>();
+        services.AddScoped<IMessagingStore, EfMessagingStore>();
         services.TryAddSingleton<IMediaProvider, LiveKitMediaProvider>();
         return services;
     }

@@ -78,6 +78,10 @@ export interface WorldHubClientMethods {
   EndBreak(): Promise<void>;
   RequestGuestAccess(roomId: string): Promise<void>;
   Heartbeat(): Promise<void>;
+  JoinChannel(channelId: string): Promise<void>;
+  LeaveChannel(channelId: string): Promise<void>;
+  SendChannelMessage(channelId: string, body: string): Promise<void>;
+  SendTyping(channelId: string, isTyping: boolean): Promise<void>;
 }
 
 export interface WorldHubServerEvents {
@@ -94,4 +98,23 @@ export interface WorldHubServerEvents {
   Kicked(reason: string): void;
   PolicyChanged(payload: PolicyChangedDto): void;
   NotificationReceived(payload: RealtimeNotificationDto): void;
+  MessageReceived(payload: ChatMessageDto): void;
+  TypingChanged(payload: TypingChangedDto): void;
+}
+
+export interface ChatMessageDto {
+  channelId: string;
+  messageId: string;
+  senderMemberId: string;
+  body: string;
+  sentAt: string;
+  editedAt: string | null;
+  isDeleted: boolean;
+}
+
+export interface TypingChangedDto {
+  channelId: string;
+  participantId: string;
+  displayName: string;
+  isTyping: boolean;
 }

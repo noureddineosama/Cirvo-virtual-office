@@ -29,4 +29,18 @@ public sealed class Message : TenantRecord<MessageId>
         Body = Guard.AgainstNullOrWhiteSpace(body),
         SentAt = now,
     };
+
+    public bool IsDeleted => DeletedAt.HasValue;
+
+    public void Edit(string newBody, DateTimeOffset now)
+    {
+        Body = Guard.AgainstNullOrWhiteSpace(newBody, nameof(newBody)).Trim();
+        EditedAt = now;
+    }
+
+    public void SoftDelete(DateTimeOffset now)
+    {
+        DeletedAt = now;
+        Body = string.Empty;
+    }
 }

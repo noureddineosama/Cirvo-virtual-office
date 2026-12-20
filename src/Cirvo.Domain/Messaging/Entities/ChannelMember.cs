@@ -18,4 +18,6 @@ public sealed class ChannelMember : TenantEntity<ChannelMemberId>
     public DateTimeOffset? LastReadAt { get; private set; }
 
     public static ChannelMember Join(ChannelId channelId, MemberId memberId) => new() { Id = ChannelMemberId.New(), ChannelId = channelId, MemberId = memberId };
+
+    public void MarkRead(DateTimeOffset now) => LastReadAt = now;
 }
