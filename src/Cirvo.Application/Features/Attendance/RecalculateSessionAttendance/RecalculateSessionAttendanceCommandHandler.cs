@@ -1,4 +1,4 @@
-﻿using Cirvo.Application.Common.Constants;
+using Cirvo.Application.Common.Constants;
 using Cirvo.Application.Common.Interfaces;
 using Cirvo.Domain.Attendance.Entities;
 using Cirvo.Domain.Attendance.Services;

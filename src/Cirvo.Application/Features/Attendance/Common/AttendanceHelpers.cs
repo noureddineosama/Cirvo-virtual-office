@@ -1,4 +1,4 @@
-﻿using System.Text.Json;
+using System.Text.Json;
 using Cirvo.Domain.Attendance.Entities;
 using Cirvo.Domain.Attendance.Services;
 using Cirvo.Domain.Common.Identifiers;

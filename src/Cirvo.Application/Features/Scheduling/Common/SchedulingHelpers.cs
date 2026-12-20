@@ -1,4 +1,4 @@
-﻿using Cirvo.Domain.Common.Identifiers;
+using Cirvo.Domain.Common.Identifiers;
 using Cirvo.Domain.Enums;
 
 namespace Cirvo.Application.Features.Scheduling;
