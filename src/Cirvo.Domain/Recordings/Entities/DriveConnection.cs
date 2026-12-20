@@ -32,4 +32,57 @@ public sealed class DriveConnection : TenantAggregate<DriveConnectionId>
     public string? ErrorCode { get; private set; }
 
     public static DriveConnection NotConnected() => new() { Id = DriveConnectionId.New(), Status = DriveConnectionStatus.NotConnected };
+
+    public bool IsUsable => Status == DriveConnectionStatus.Connected && !string.IsNullOrWhiteSpace(RefreshTokenEncrypted);
+
+    public void Connect(
+        string accountEmail,
+        string refreshTokenEncrypted,
+        string scopes,
+        string? folderId,
+        string? folderPath,
+        MemberId connectedBy,
+        DateTimeOffset now)
+    {
+        Status = DriveConnectionStatus.Connected;
+        AccountEmail = Guard.AgainstNullOrWhiteSpace(accountEmail, nameof(accountEmail));
+        RefreshTokenEncrypted = Guard.AgainstNullOrWhiteSpace(refreshTokenEncrypted, nameof(refreshTokenEncrypted));
+        Scopes = Guard.AgainstNullOrWhiteSpace(scopes, nameof(scopes));
+        FolderId = folderId;
+        FolderPath = folderPath;
+        ConnectedByMemberId = connectedBy;
+        ConnectedAt = now;
+        LastCheckedAt = now;
+        ErrorCode = null;
+    }
+
+    public void UpdateFolder(string folderId, string folderPath)
+    {
+        FolderId = Guard.AgainstNullOrWhiteSpace(folderId, nameof(folderId));
+        FolderPath = Guard.AgainstNullOrWhiteSpace(folderPath, nameof(folderPath));
+    }
+
+    public void MarkExpired(string errorCode, DateTimeOffset now)
+    {
+        Status = DriveConnectionStatus.Expired;
+        ErrorCode = errorCode;
+        LastCheckedAt = now;
+    }
+
+    public void MarkError(string errorCode, DateTimeOffset now)
+    {
+        Status = DriveConnectionStatus.Error;
+        ErrorCode = errorCode;
+        LastCheckedAt = now;
+    }
+
+    public void Disconnect(DateTimeOffset now)
+    {
+        Status = DriveConnectionStatus.Disconnected;
+        RefreshTokenEncrypted = null;
+        ErrorCode = null;
+        LastCheckedAt = now;
+    }
+
+    public void TouchChecked(DateTimeOffset now) => LastCheckedAt = now;
 }

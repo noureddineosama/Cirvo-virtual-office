@@ -8,7 +8,8 @@ public class ArchitectureTests
     private static readonly System.Reflection.Assembly Domain = typeof(Cirvo.Domain.Common.Guard).Assembly;
     private static readonly System.Reflection.Assembly Application = typeof(Cirvo.Application.DependencyInjection).Assembly;
     private static readonly System.Reflection.Assembly Infrastructure = typeof(Cirvo.Infrastructure.DependencyInjection).Assembly;
-    private static readonly System.Reflection.Assembly Api = typeof(Program).Assembly;
+    private static readonly System.Reflection.Assembly Api = typeof(Cirvo.Api.DependencyInjection).Assembly;
+    private static readonly System.Reflection.Assembly WorldServer = typeof(Cirvo.WorldServer.Hubs.WorldHub).Assembly;
 
     [Fact]
     public void Domain_depends_on_nothing_else_in_the_solution() =>
@@ -81,6 +82,18 @@ public class ArchitectureTests
     {
         var result = Types.InAssembly(Api).That().DoNotHaveName("Program").And().DoNotResideInNamespace("Cirvo.Api.Extensions")
             .ShouldNot().HaveDependencyOn("Cirvo.Infrastructure")
+            .GetResult();
+
+        result.IsSuccessful.Should().BeTrue($"offenders: {string.Join(", ", result.FailingTypeNames ?? [])}");
+    }
+
+    [Fact]
+    public void WorldServer_hubs_and_services_do_not_depend_on_api_or_ef()
+    {
+        var result = Types.InAssembly(WorldServer)
+            .That().ResideInNamespace("Cirvo.WorldServer.Hubs")
+            .Or().ResideInNamespace("Cirvo.WorldServer.Services")
+            .ShouldNot().HaveDependencyOnAny("Cirvo.Api", "Cirvo.Infrastructure", "Microsoft.EntityFrameworkCore")
             .GetResult();
 
         result.IsSuccessful.Should().BeTrue($"offenders: {string.Join(", ", result.FailingTypeNames ?? [])}");

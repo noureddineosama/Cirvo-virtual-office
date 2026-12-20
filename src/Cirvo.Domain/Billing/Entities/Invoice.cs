@@ -46,4 +46,14 @@ public sealed class Invoice : TenantEntity<InvoiceId>
         Status = status,
         IssuedAt = now,
     };
+
+    public void MarkPaid(DateTimeOffset paidAt)
+    {
+        Status = InvoiceStatus.Paid;
+        PaidAt = paidAt;
+    }
+
+    public void MarkFailed() => Status = InvoiceStatus.Failed;
+
+    public void MarkVoid() => Status = InvoiceStatus.Void;
 }

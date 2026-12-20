@@ -124,14 +124,31 @@ public static class ErrorCodes
     public static class Recording
     {
         public const string NotAllowed = "recording.not_allowed";
+        public const string NotFound = "recording.not_found";
+        public const string InvalidState = "recording.invalid_state";
         public const string DriveDisconnected = "recording.drive_disconnected";
+        public const string DriveExpired = "recording.drive_expired";
         public const string DriveStorageFull = "recording.drive_storage_full";
+        public const string DriveOAuthInvalid = "recording.drive_oauth_invalid";
     }
 
     public static class Billing
     {
         public const string PlanLimitReached = "billing.plan_limit_reached";
         public const string FeatureNotInPlan = "billing.feature_not_in_plan";
+        public const string PlanNotFound = "billing.plan_not_found";
+        public const string SubscriptionNotFound = "billing.subscription_not_found";
+        public const string InvalidTransition = "billing.invalid_transition";
+        public const string InvoiceNotFound = "billing.invoice_not_found";
+        public const string SeatsBelowActiveMembers = "billing.seats_below_active_members";
+    }
+
+    public static class Realtime
+    {
+        public const string TicketInvalid = "realtime.ticket_invalid";
+        public const string RoomAccessDenied = "realtime.room_access_denied";
+        public const string MediaNotAllowed = "realtime.media_not_allowed";
+        public const string WebhookSignatureInvalid = "realtime.webhook_signature_invalid";
     }
 
     public static class Feature

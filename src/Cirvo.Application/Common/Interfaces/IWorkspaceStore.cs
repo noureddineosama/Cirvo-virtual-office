@@ -23,6 +23,8 @@ public interface IWorkspaceStore
 
     Task<Room?> FindRoomByIdAsync(WorkspaceId workspaceId, RoomId roomId, CancellationToken cancellationToken = default);
 
+    Task<Room?> FindRoomAsync(RoomId roomId, CancellationToken cancellationToken = default);
+
     void AddRoom(Room room);
 
     void AddRoomAccessRule(RoomAccessRule rule);
