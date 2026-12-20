@@ -1,5 +1,5 @@
 using System.Data.Common;
-using Cirvo.Application.Context;
+using Cirvo.Application.Common.Interfaces;
 using Cirvo.Infrastructure.Persistence.Rls;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 

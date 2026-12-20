@@ -1,14 +1,21 @@
-using Cirvo.Application.Context;
-using Cirvo.Application.Integration;
-using Cirvo.Application.Persistence;
-using Cirvo.Application.Security;
-using Cirvo.Infrastructure.Persistence;
+using Cirvo.Application.Common.Interfaces;
+using Cirvo.Infrastructure.Caching;
+using Cirvo.Infrastructure.Dispatching;
+using Cirvo.Infrastructure.Idempotency;
+using Cirvo.Infrastructure.Identity;
+using Cirvo.Infrastructure.Jobs;
+using Cirvo.Infrastructure.Messaging;
+using Cirvo.Infrastructure.Persistence.Context;
 using Cirvo.Infrastructure.Persistence.Interceptors;
+using Cirvo.Infrastructure.Redis;
+using Cirvo.Infrastructure.Repositories;
 using Cirvo.Infrastructure.Tenancy;
+using Cirvo.Infrastructure.Webhooks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.FeatureManagement;
 using NodaTime;
 
 namespace Cirvo.Infrastructure;
@@ -16,24 +23,56 @@ namespace Cirvo.Infrastructure;
 public static class DependencyInjection
 {
     /// <summary>
-    /// Registers persistence (single AppDbContext + interceptors), tenant/correlation context, idempotency store,
-    /// hybrid cache and the NodaTime tz provider. The API host must register <see cref="ICurrentUser"/>.
+    /// Composition root of the infrastructure layer. Each concern registers itself in its own method below.
+    /// The API host fills the scoped <see cref="ISettableCurrentUser"/> from the validated token.
     /// </summary>
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
     {
         var connectionString = configuration.GetConnectionString("Postgres")
             ?? throw new InvalidOperationException("ConnectionStrings:Postgres is not configured.");
 
+        return services
+            .AddCqrsDispatching()
+            .AddClockAndTimeZones()
+            .AddTenancyAndRequestContext()
+            .AddPersistence(connectionString)
+            .AddCaching(configuration)
+            .AddBackgroundJobs(configuration, connectionString)
+            .AddWebhooks()
+            .AddMessaging(configuration, connectionString)
+            .AddFeatureFlags();
+    }
+
+    private static IServiceCollection AddCqrsDispatching(this IServiceCollection services)
+    {
+        services.AddScoped<ISender, Sender>();
+        services.AddScoped<IDomainEventDispatcher, DomainEventDispatcher>();
+        return services;
+    }
+
+    private static IServiceCollection AddClockAndTimeZones(this IServiceCollection services)
+    {
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<IDateTimeZoneProvider>(DateTimeZoneProviders.Tzdb);
+        return services;
+    }
 
+    private static IServiceCollection AddTenancyAndRequestContext(this IServiceCollection services)
+    {
         services.AddScoped<TenantContext>();
         services.AddScoped<ITenantContext>(sp => sp.GetRequiredService<TenantContext>());
         services.AddScoped<ITenantContextAccessor>(sp => sp.GetRequiredService<TenantContext>());
         services.AddScoped<ICorrelationContext, CorrelationContext>();
         services.AddScoped<IIdempotencyKeyAccessor, IdempotencyKeyAccessor>();
+        services.AddScoped<CurrentUser>();
+        services.AddScoped<ICurrentUser>(sp => sp.GetRequiredService<CurrentUser>());
+        services.AddScoped<ISettableCurrentUser>(sp => sp.GetRequiredService<CurrentUser>());
         services.TryAddScoped<IPermissionEvaluator, ClaimsPermissionEvaluator>();
+        return services;
+    }
 
+    private static IServiceCollection AddPersistence(this IServiceCollection services, string connectionString)
+    {
         services.AddScoped<AuditableEntityInterceptor>();
         services.AddScoped<TenantInterceptor>();
         services.AddScoped<SoftDeleteInterceptor>();
@@ -51,17 +90,54 @@ public static class DependencyInjection
                 sp.GetRequiredService<RlsTransactionInterceptor>()));
         services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<AppDbContext>());
         services.AddScoped(typeof(IRepository<>), typeof(EfRepository<>));
-        services.AddScoped<Cirvo.Application.Features.Pings.IPingReadService, Persistence.Configurations.PingReadService>();
+        services.AddScoped<IAuditTrail, EfAuditTrail>();
+        services.AddScoped<IWebhookStore, EfWebhookStore>();
+        services.AddScoped<IPingReadService, PingReadService>();
 
-        services.AddDbContext<PlatformDbContext>(o => o.UseNpgsql(connectionString).UseSnakeCaseNamingConvention());
+        services.AddDbContext<PlatformDbContext>(o => o
+            .UseNpgsql(connectionString, npgsql => npgsql.MigrationsHistoryTable("__ef_migrations", "platform"))
+            .UseSnakeCaseNamingConvention());
         services.AddScoped<IIdempotencyStore, EfIdempotencyStore>();
+        return services;
+    }
+
+    private static IServiceCollection AddCaching(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddCirvoRedis(configuration);
+        services.AddHybridCache();
+        services.AddSingleton<IQueryCache, HybridQueryCache>();
+        return services;
+    }
+
+    private static IServiceCollection AddBackgroundJobs(this IServiceCollection services, IConfiguration configuration, string connectionString)
+    {
+        services.AddCirvoHangfire(connectionString);
+        if (configuration.ServerEnabled())
+        {
+            // One host, one Program: the job server runs inside the API process. To scale jobs separately, run more instances of this
+            // same app with Hangfire:Server:Enabled=true; to keep an instance HTTP-only, set it to false.
+            services.AddCirvoJobServer($"{Environment.MachineName}:{Environment.ProcessId}", configuration.GetValue<int>("Hangfire:Server:WorkerCount"));
+        }
 
         return services;
     }
-}
 
-internal sealed class ClaimsPermissionEvaluator(ICurrentUser currentUser) : IPermissionEvaluator
-{
-    public ValueTask<bool> HasPermissionAsync(string permission, CancellationToken cancellationToken) =>
-        ValueTask.FromResult(currentUser.HasPermission(permission));
+    private static IServiceCollection AddWebhooks(this IServiceCollection services)
+    {
+        services.AddScoped<IWebhookInbox, WebhookInbox>();
+        return services;
+    }
+
+    private static IServiceCollection AddMessaging(this IServiceCollection services, IConfiguration configuration, string connectionString)
+    {
+        services.AddCirvoMessaging(connectionString, configuration);
+        return services;
+    }
+
+    private static IServiceCollection AddFeatureFlags(this IServiceCollection services)
+    {
+        services.AddFeatureManagement();
+        services.AddScoped<IFeatureGate, FeatureFlags.FeatureGate>();
+        return services;
+    }
 }

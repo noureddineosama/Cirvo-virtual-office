@@ -13,3 +13,6 @@ artifacts/
 
 deploy/.env
 
+
+# Wolverine runtime code generation
+src/Cirvo.Api/Internal/

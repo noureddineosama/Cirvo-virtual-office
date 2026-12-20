@@ -9,7 +9,7 @@ services:
       POSTGRES_USER: cirvo_owner
       POSTGRES_PASSWORD: ${POSTGRES_OWNER_PASSWORD:-cirvo_owner_dev}
       POSTGRES_DB: cirvo
-    ports: ["5432:5432"]
+    ports: ["${POSTGRES_PORT:-5433}:5432"]   # 5433 on the host: avoids clashing with a locally installed PostgreSQL on 5432
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./db/01-roles.sql:/docker-entrypoint-initdb.d/01-roles.sql:ro

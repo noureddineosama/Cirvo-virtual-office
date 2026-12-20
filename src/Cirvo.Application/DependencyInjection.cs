@@ -1,7 +1,7 @@
 using System.Reflection;
-using Cirvo.Application.Cqrs;
-using Cirvo.Application.Cqrs.Behaviors;
-using Cirvo.Application.Messaging;
+using Cirvo.Application.Behaviors;
+using Cirvo.Application.Common.Errors;
+using Cirvo.Application.Common.Interfaces;
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -9,17 +9,19 @@ namespace Cirvo.Application;
 
 public static class DependencyInjection
 {
-    /// <summary>Registers the CQRS dispatcher, the pipeline behaviors, all handlers and validators of this assembly.</summary>
+    /// <summary>
+    /// Registers the pipeline behaviors, all handlers and validators of this assembly.
+    /// The <see cref="ISender"/> and <see cref="IDomainEventDispatcher"/> implementations are registered by the infrastructure layer.
+    /// </summary>
     public static IServiceCollection AddApplication(this IServiceCollection services)
     {
-        services.AddScoped<ISender, Sender>();
-        services.AddScoped<IDomainEventDispatcher, DomainEventDispatcher>();
-        services.AddHybridCache();
+        services.AddSingleton<IErrorLocalizer, ErrorLocalizer>();
 
         // Order matters: first registered = outermost. Caching sits OUTSIDE the transaction so a hit never touches the DB.
         services.AddScoped(typeof(IPipelineBehavior<,>), typeof(LoggingBehavior<,>));
         services.AddScoped(typeof(IPipelineBehavior<,>), typeof(TenantResolutionBehavior<,>));
         services.AddScoped(typeof(IPipelineBehavior<,>), typeof(AuthorizationBehavior<,>));
+        services.AddScoped(typeof(IPipelineBehavior<,>), typeof(FeatureGateBehavior<,>));
         services.AddScoped(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
         services.AddScoped(typeof(IPipelineBehavior<,>), typeof(IdempotencyBehavior<,>));
         services.AddScoped(typeof(IPipelineBehavior<,>), typeof(CachingBehavior<,>));

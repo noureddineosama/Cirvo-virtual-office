@@ -25,7 +25,7 @@ Scopes: `domain`, `application`, `infra`, `api`, `identity`, `tenancy`, `attenda
 3. `dotnet build Cirvo.slnx` then `dotnet test --solution Cirvo.slnx`.
 4. Before pushing: `dotnet format Cirvo.slnx` (CI runs `--verify-no-changes`).
 
-## Engineering rules (summary - details in `Docs/BACKEND_ROADMAP.md` section 5)
+## Engineering rules (summary - details in `Docs/BACKEND_ROADMAP.md` sections 3 and 8)
 - Layering is enforced by architecture tests: Domain depends on nothing; Application not on Infrastructure/Api; controllers do not touch EF.
 - Handlers return `Result<T>` for expected failures; time comes from `IClock`/`TimeProvider`, never `DateTime.UtcNow`.
 - Every tenant-owned entity implements `ITenantScoped`; every new endpoint declares its permission and is added to the authorization matrix and the isolation suite.
@@ -34,3 +34,9 @@ Scopes: `domain`, `application`, `infra`, `api`, `identity`, `tenancy`, `attenda
 
 ## Security
 Report vulnerabilities privately to the maintainers (do not open a public issue). Every vulnerability gets a failing test before the fix.
+
+## Database migrations
+- Local database: `pwsh deploy/dev-up.ps1`, then `pwsh deploy/migrate.ps1` (applies the app and platform migrations as the owner role; the API runs as the low-privilege `cirvo_app` role).
+- Change an entity or mapping, then scaffold: `pwsh deploy/migrate.ps1 -Add <Name>`. A test fails if the model and migrations drift.
+- A new **tenant** table must call `migrationBuilder.ProtectTenantTable("app", "<table>")` in the migration (organization foreign key + forced row-level security); the isolation tests check every table.
+- Production never migrates on startup: CI/CD runs an idempotent SQL bundle (`dotnet ef migrations bundle`) as the owner role.

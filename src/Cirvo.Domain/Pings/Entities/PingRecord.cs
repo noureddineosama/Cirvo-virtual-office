@@ -1,0 +1,35 @@
+using Cirvo.Domain.Common;
+using Cirvo.Domain.Pings.Events;
+using Cirvo.Domain.Pings.ValueObjects;
+
+namespace Cirvo.Domain.Pings.Entities;
+
+/// <summary>Sample tenant-owned aggregate proving the whole pipeline (Phase 1 vertical slice).</summary>
+public sealed class PingRecord : AggregateRoot<PingId>, ITenantScoped, IAuditable
+{
+    private PingRecord(PingId id, string message)
+        : base(id) => Message = message;
+
+    private PingRecord()
+    {
+    }
+
+    public Guid TenantId { get; set; }
+
+    public string Message { get; private set; } = string.Empty;
+
+    public DateTimeOffset CreatedAt { get; set; }
+
+    public Guid? CreatedBy { get; set; }
+
+    public DateTimeOffset? UpdatedAt { get; set; }
+
+    public Guid? UpdatedBy { get; set; }
+
+    public static PingRecord Create(string message)
+    {
+        var ping = new PingRecord(PingId.New(), Guard.AgainstNullOrWhiteSpace(message));
+        ping.Raise(new PingRecorded(ping.Id, ping.Message));
+        return ping;
+    }
+}

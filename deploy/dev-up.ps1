@@ -18,7 +18,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Dev stack failed to become healthy.' }
 
 @"
 Cirvo dev stack is up:
-  Postgres (direct)  localhost:5432   owner=cirvo_owner  app=cirvo_app
+  Postgres (direct)  localhost:5433   owner=cirvo_owner  app=cirvo_app
   PgBouncer (pooled) localhost:6432   <- test RLS through this port
   Redis              localhost:6379
   Seq                http://localhost:5341

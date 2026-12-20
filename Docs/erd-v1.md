@@ -1,5 +1,7 @@
 # Entity-Relationship Diagram - v1
 
+> **Superseded by the full model:** every entity now exists in code and the complete column-level ERD and SQL schema are generated from it - see [schema/ERD.md](schema/ERD.md) and [schema/schema.sql](schema/schema.sql). This page keeps the high-level overview.
+
 Starting model (SRS section 9 is "a starting model, not the final ERD"; roadmap section 7 lists the tables). Single database, single `AppDbContext`, schema `app`; platform-scope tables in schema `platform`.
 Conventions: every tenant table carries `tenant_id` (leading column of every index and key), `created_at`, `updated_at`, `created_by`, `xmin` concurrency token; ids are UUIDv7; timestamps are `timestamptz` (UTC); phones are E.164; money is minor units + ISO currency.
 Renders on GitHub (Mermaid). Tenant-scoped tables are marked `[T]`; platform-scope `[P]`; append-only `[A]`.

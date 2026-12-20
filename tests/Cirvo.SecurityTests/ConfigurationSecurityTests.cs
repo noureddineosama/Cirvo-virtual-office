@@ -1,6 +1,6 @@
 using System.Reflection;
 using System.Text.Json;
-using Cirvo.Domain.Abstractions;
+using Cirvo.Domain.Common;
 using FluentAssertions;
 using Microsoft.AspNetCore.Mvc;
 

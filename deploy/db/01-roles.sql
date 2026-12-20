@@ -7,3 +7,8 @@ CREATE SCHEMA IF NOT EXISTS platform AUTHORIZATION cirvo_owner;
 GRANT USAGE ON SCHEMA app, platform TO cirvo_app;
 ALTER DEFAULT PRIVILEGES FOR ROLE cirvo_owner IN SCHEMA app GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO cirvo_app;
 ALTER DEFAULT PRIVILEGES FOR ROLE cirvo_owner IN SCHEMA platform GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO cirvo_app;
+
+-- Infrastructure schemas owned by the application role: Wolverine (outbox/inbox) and Hangfire create and migrate their own
+-- tables here at startup. They hold no row-level-secured business tables; the business schema "app" stays owner-only.
+CREATE SCHEMA IF NOT EXISTS messaging AUTHORIZATION cirvo_app;
+CREATE SCHEMA IF NOT EXISTS hangfire  AUTHORIZATION cirvo_app;

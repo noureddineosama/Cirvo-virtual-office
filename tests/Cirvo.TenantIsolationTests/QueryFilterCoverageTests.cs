@@ -1,6 +1,6 @@
-using Cirvo.Application.Context;
-using Cirvo.Domain.Abstractions;
-using Cirvo.Infrastructure.Persistence;
+using Cirvo.Application.Common.Interfaces;
+using Cirvo.Domain.Common;
+using Cirvo.Infrastructure.Persistence.Context;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using NSubstitute;

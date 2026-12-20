@@ -1,0 +1,102 @@
+namespace Cirvo.Domain.Results;
+
+/// <summary>
+/// The error catalogue's stable codes. A code is part of the public API contract: it never changes meaning and is never reused.
+/// Format <c>area.snake_case</c>. Every code here must have English and Arabic text in <c>ErrorCatalogue</c> (enforced by a test).
+/// Codes for upcoming phases are reserved now so clients and copy can be prepared (the design promises specific messages).
+/// </summary>
+public static class ErrorCodes
+{
+    public static class Server
+    {
+        public const string Error = "server.error";
+        public const string Unavailable = "server.unavailable";
+    }
+
+    public static class Validation
+    {
+        public const string Failed = "validation.failed";
+    }
+
+    public static class Auth
+    {
+        public const string Unauthenticated = "auth.unauthenticated";
+        public const string Forbidden = "auth.forbidden";
+
+        /// <summary>The single generic sign-in failure: never reveals whether the phone or the password was wrong.</summary>
+        public const string InvalidCredentials = "auth.invalid_credentials";
+        public const string TooManyAttempts = "auth.too_many_attempts";
+        public const string SessionExpired = "auth.session_expired";
+        public const string OtpInvalid = "auth.otp_invalid";
+        public const string OtpExpired = "auth.otp_expired";
+        public const string PasswordTooWeak = "auth.password_too_weak";
+    }
+
+    public static class Tenant
+    {
+        public const string NotResolved = "tenant.not_resolved";
+    }
+
+    public static class Organization
+    {
+        /// <summary>Returned only after phone and password were verified, so it never leaks whether a company exists.</summary>
+        public const string PendingApproval = "org.pending_approval";
+        public const string Rejected = "org.rejected";
+        public const string Suspended = "org.suspended";
+        public const string ReadOnly = "org.read_only";
+    }
+
+    public static class Link
+    {
+        /// <summary>One neutral message for unknown, expired, revoked and used links.</summary>
+        public const string Invalid = "link.invalid";
+        public const string CapReached = "link.cap_reached";
+        public const string ApprovalRequired = "link.approval_required";
+    }
+
+    public static class Invitation
+    {
+        public const string Invalid = "invitation.invalid";
+        public const string DuplicatePhone = "invitation.duplicate_phone";
+    }
+
+    public static class Attendance
+    {
+        public const string SessionNotFound = "attendance.session_not_found";
+        public const string AdjustmentReasonRequired = "attendance.adjustment_reason_required";
+        public const string AlreadyFinal = "attendance.already_final";
+    }
+
+    public static class Recording
+    {
+        public const string NotAllowed = "recording.not_allowed";
+        public const string DriveDisconnected = "recording.drive_disconnected";
+        public const string DriveStorageFull = "recording.drive_storage_full";
+    }
+
+    public static class Billing
+    {
+        public const string PlanLimitReached = "billing.plan_limit_reached";
+        public const string FeatureNotInPlan = "billing.feature_not_in_plan";
+    }
+
+    public static class Feature
+    {
+        public const string Disabled = "feature.disabled";
+    }
+
+    public static class RateLimit
+    {
+        public const string Exceeded = "rate_limit.exceeded";
+    }
+
+    public static class Cache
+    {
+        public const string Error = "cache.error";
+    }
+
+    public static class Ping
+    {
+        public const string NotFound = "ping.not_found";
+    }
+}
