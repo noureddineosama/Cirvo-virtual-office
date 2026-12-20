@@ -1,11 +1,10 @@
 using Cirvo.Api;
-using Cirvo.Api.Extensions;
 using Cirvo.Application;
 using Cirvo.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Host.UseStructuredLogging();
+builder.Host.UseApiLogging();
 
 builder.Services
     .AddApplication()
@@ -13,7 +12,7 @@ builder.Services
     .AddApi(builder.Configuration, builder.Environment);
 
 var app = builder.Build();
-app.UseApiPipeline();
+app.UseApi();
 app.Run();
 
 public partial class Program;

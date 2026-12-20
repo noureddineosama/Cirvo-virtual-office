@@ -10,8 +10,8 @@ using Testcontainers.Redis;
 namespace Cirvo.IntegrationTests;
 
 /// <summary>
-/// The real API host against a real PostgreSQL 17 (roles from deploy/db/01-roles.sql, EF migrations applied as the owner role),
-/// running as the low-privilege <c>cirvo_app</c> role exactly like production. Needs Docker.
+/// The real API host against a real PostgreSQL 17 (roles and EF migrations applied as the owner role via
+/// <see cref="DatabaseSetup.PrepareAsync"/>), running as the low-privilege <c>cirvo_app</c> role exactly like production. Needs Docker.
 /// </summary>
 public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
@@ -51,6 +51,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("ConnectionStrings:Postgres", AppConnectionString);
         builder.UseSetting("ConnectionStrings:Redis", RedisConnectionString);
         builder.UseSetting("Jwt:SigningKey", SigningKey);
+        builder.UseSetting("OpenApi:Enabled", "true");
         builder.UseSetting("Hangfire:Server:Enabled", "true");
         builder.UseSetting("Hangfire:DashboardEnabled", "true");
 

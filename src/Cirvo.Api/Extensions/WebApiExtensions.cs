@@ -4,7 +4,7 @@ using Cirvo.Api.Middleware;
 
 namespace Cirvo.Api.Extensions;
 
-/// <summary>HTTP-surface services: controllers, versioning, CORS, errors, OpenAPI.</summary>
+/// <summary>HTTP-surface services: controllers, problem details, exception handling, versioning and CORS.</summary>
 internal static class WebApiExtensions
 {
     public static IServiceCollection AddWebApi(this IServiceCollection services, IConfiguration configuration)
@@ -14,17 +14,19 @@ internal static class WebApiExtensions
         services.AddControllers();
         services.AddProblemDetails();
         services.AddExceptionHandler<GlobalExceptionHandler>();
-        services.AddOpenApi();
         services.AddResponseCompression();
-        services.AddApiVersioning(o =>
+
+        services.AddApiVersioning(options =>
         {
-            o.DefaultApiVersion = new ApiVersion(1, 0);
-            o.ApiVersionReader = new UrlSegmentApiVersionReader();
-            o.ReportApiVersions = true;
+            options.DefaultApiVersion = new ApiVersion(1, 0);
+            options.ApiVersionReader = new UrlSegmentApiVersionReader();
+            options.ReportApiVersions = true;
         }).AddMvc();
 
         var origins = configuration.GetSection("Cors:Origins").Get<string[]>() ?? [];
-        services.AddCors(o => o.AddDefaultPolicy(p => p.WithOrigins(origins).AllowAnyHeader().AllowAnyMethod()));
+        services.AddCors(options => options.AddDefaultPolicy(policy =>
+            policy.WithOrigins(origins).AllowAnyHeader().AllowAnyMethod().AllowCredentials()));
+
         return services;
     }
 }

@@ -13,7 +13,7 @@ namespace Cirvo.Api.Controllers;
 [Route("api/v{version:apiVersion}/pings")]
 public sealed class PingsController(ISender sender, IApiProblemFactory problems) : ApiControllerBase(sender, problems)
 {
-    [HttpGet("/api/v1/ping")]
+    [HttpGet("/api/v{version:apiVersion}/ping")]
     [AllowAnonymous]
     public IActionResult Ping() => Ok(PingStatusResponse.Pong);
 

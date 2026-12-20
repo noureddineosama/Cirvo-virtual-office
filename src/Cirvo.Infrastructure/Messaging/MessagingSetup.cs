@@ -31,8 +31,8 @@ public static class MessagingSetup
         {
             options.ServiceName = "cirvo";
 
-            // Use pre-generated handler code when present (CI can run `codegen write`), otherwise generate it at first start.
-            options.CodeGeneration.TypeLoadMode = TypeLoadMode.Auto;
+            // Compile handler code in memory (no generated files written into Cirvo.Api; safe on read-only container filesystems).
+            options.CodeGeneration.TypeLoadMode = TypeLoadMode.Dynamic;
             options.PersistMessagesWithPostgresql(connectionString, Schema);
             options.UseEntityFrameworkCoreTransactions();
 

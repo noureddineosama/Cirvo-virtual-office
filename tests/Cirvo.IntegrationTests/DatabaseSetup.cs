@@ -8,28 +8,50 @@ namespace Cirvo.IntegrationTests;
 
 internal static class DatabaseSetup
 {
-    /// <summary>Production role setup + all EF migrations, applied as the schema-owner role.</summary>
+    private const string RoleAndSchemaSql = """
+        DO $$
+        BEGIN
+            IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'cirvo_app') THEN
+                CREATE ROLE cirvo_app LOGIN PASSWORD 'cirvo_app_dev' NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;
+            END IF;
+        END
+        $$;
+        GRANT CONNECT ON DATABASE cirvo TO cirvo_app;
+        GRANT USAGE ON SCHEMA public TO cirvo_app;
+        CREATE SCHEMA IF NOT EXISTS app AUTHORIZATION cirvo_owner;
+        CREATE SCHEMA IF NOT EXISTS platform AUTHORIZATION cirvo_owner;
+        GRANT USAGE ON SCHEMA app, platform TO cirvo_app;
+        ALTER DEFAULT PRIVILEGES FOR ROLE cirvo_owner IN SCHEMA app GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO cirvo_app;
+        ALTER DEFAULT PRIVILEGES FOR ROLE cirvo_owner IN SCHEMA platform GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO cirvo_app;
+        CREATE SCHEMA IF NOT EXISTS messaging AUTHORIZATION cirvo_app;
+        CREATE SCHEMA IF NOT EXISTS hangfire AUTHORIZATION cirvo_app;
+        CREATE SCHEMA IF NOT EXISTS dataprotection AUTHORIZATION cirvo_app;
+        """;
+
+    /// <summary>Applies the low-privilege test role and EF Core migrations against the Testcontainers PostgreSQL instance.</summary>
     public static async Task PrepareAsync(string ownerConnectionString)
     {
         await using (var connection = new NpgsqlConnection(ownerConnectionString))
         {
             await connection.OpenAsync();
-            await using var roles = new NpgsqlCommand(await File.ReadAllTextAsync(FindRepoFile("deploy", "db", "01-roles.sql")), connection);
-            await roles.ExecuteNonQueryAsync();
+            await using var command = new NpgsqlCommand(RoleAndSchemaSql, connection);
+            await command.ExecuteNonQueryAsync();
         }
 
-        var options = new DbContextOptionsBuilder<AppDbContext>()
+        var appOptions = new DbContextOptionsBuilder<AppDbContext>()
             .UseNpgsql(ownerConnectionString, npgsql => npgsql.MigrationsHistoryTable("__ef_migrations", "app"))
             .UseSnakeCaseNamingConvention()
             .Options;
-        await using var context = new AppDbContext(options, new NoTenant());
-        await context.Database.MigrateAsync();
+        await using (var appContext = new AppDbContext(appOptions, new NoTenant()))
+        {
+            await appContext.Database.MigrateAsync();
+        }
 
-        var platform = new DbContextOptionsBuilder<PlatformDbContext>()
+        var platformOptions = new DbContextOptionsBuilder<PlatformDbContext>()
             .UseNpgsql(ownerConnectionString, npgsql => npgsql.MigrationsHistoryTable("__ef_migrations", "platform"))
             .UseSnakeCaseNamingConvention()
             .Options;
-        await using var platformContext = new PlatformDbContext(platform);
+        await using var platformContext = new PlatformDbContext(platformOptions);
         await platformContext.Database.MigrateAsync();
     }
 
@@ -65,20 +87,6 @@ internal static class DatabaseSetup
         var value = (long)(await command.ExecuteScalarAsync())!;
         await transaction.CommitAsync();
         return value;
-    }
-
-    private static string FindRepoFile(params string[] parts)
-    {
-        for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
-        {
-            var candidate = Path.Combine([directory.FullName, .. parts]);
-            if (File.Exists(candidate))
-            {
-                return candidate;
-            }
-        }
-
-        throw new FileNotFoundException(Path.Combine(parts));
     }
 
     private sealed class NoTenant : ITenantContext
