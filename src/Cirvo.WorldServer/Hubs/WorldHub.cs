@@ -223,6 +223,39 @@ public sealed class WorldHub(
             Context.ConnectionAborted);
     }
 
+    public static string ChannelGroupName(Guid tenantId, Guid channelId) => $"t:{tenantId:N}:c:{channelId:N}";
+
+    public Task JoinChannel(Guid channelId)
+    {
+        var session = RequireSession();
+        return Groups.AddToGroupAsync(Context.ConnectionId, ChannelGroupName(session.TenantId, channelId), Context.ConnectionAborted);
+    }
+
+    public Task LeaveChannel(Guid channelId)
+    {
+        var session = RequireSession();
+        return Groups.RemoveFromGroupAsync(Context.ConnectionId, ChannelGroupName(session.TenantId, channelId), Context.ConnectionAborted);
+    }
+
+    public Task SendChannelMessage(Guid channelId, string body)
+    {
+        var session = RequireSession();
+        if (string.IsNullOrWhiteSpace(body) || body.Length > 4000)
+        {
+            throw new HubException("invalid_message_body");
+        }
+
+        var dto = new ChatMessageDto(channelId, Guid.CreateVersion7(), session.ParticipantId, body.Trim(), clock.GetUtcNow(), null, false);
+        return Clients.Group(ChannelGroupName(session.TenantId, channelId)).MessageReceived(dto);
+    }
+
+    public Task SendTyping(Guid channelId, bool isTyping)
+    {
+        var session = RequireSession();
+        var dto = new TypingChangedDto(channelId, session.ParticipantId, session.Ticket.DisplayName, isTyping);
+        return Clients.OthersInGroup(ChannelGroupName(session.TenantId, channelId)).TypingChanged(dto);
+    }
+
     public override async Task OnDisconnectedAsync(Exception? exception)
     {
         var session = shardManager.Disconnect(Context.ConnectionId);

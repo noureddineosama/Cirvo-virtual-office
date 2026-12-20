@@ -58,6 +58,10 @@ public static class Permissions
     public const string BillingView = "billing.view";
     public const string BillingManage = "billing.manage";
 
+    // Chat & Messaging
+    public const string MessagingUse = "messaging.use";
+    public const string MessagingManage = "messaging.manage";
+
     /// <summary>All seeded permissions grouped by system role.</summary>
     public static readonly IReadOnlyDictionary<string, string[]> RoleMatrix = new Dictionary<string, string[]>(StringComparer.Ordinal)
     {
@@ -100,6 +104,8 @@ public static class Permissions
             RecordingsManage,
             BillingView,
             BillingManage,
+            MessagingUse,
+            MessagingManage,
         ],
         ["SeniorMentor"] =
         [
@@ -119,6 +125,7 @@ public static class Permissions
             MediaModerate,
             RecordingsStart,
             RecordingsView,
+            MessagingUse,
         ],
         ["Student"] =
         [
@@ -130,6 +137,7 @@ public static class Permissions
             NotificationsUse,
             RealtimeConnect,
             RecordingsView,
+            MessagingUse,
         ],
         ["Guest"] =
         [

@@ -31,4 +31,8 @@ public interface IWorldHubClient
     Task PolicyChanged(PolicyChangedDto payload);
 
     Task NotificationReceived(RealtimeNotificationDto payload);
+
+    Task MessageReceived(ChatMessageDto payload);
+
+    Task TypingChanged(TypingChangedDto payload);
 }

@@ -54,3 +54,18 @@ public sealed record RealtimeNotificationDto(
     string Title,
     string Body,
     DateTimeOffset CreatedAt);
+
+public sealed record ChatMessageDto(
+    Guid ChannelId,
+    Guid MessageId,
+    Guid SenderMemberId,
+    string Body,
+    DateTimeOffset SentAt,
+    DateTimeOffset? EditedAt,
+    bool IsDeleted);
+
+public sealed record TypingChangedDto(
+    Guid ChannelId,
+    Guid ParticipantId,
+    string DisplayName,
+    bool IsTyping);

@@ -181,6 +181,17 @@ public class AuthorizationMatrixTests(ApiFactory factory) : IClassFixture<ApiFac
         ["POST /api/v1/billing/subscription/status"] = Access.Authenticated,
         ["POST /api/v1/billing/invoices"] = Access.Authenticated,
         ["POST /api/v1/billing/invoices/{id:guid}/pay"] = Access.Authenticated,
+
+        // Chat & Real-Time Messaging
+        ["GET /api/v1/chat/channels"] = Access.Authenticated,
+        ["POST /api/v1/chat/channels"] = Access.Authenticated,
+        ["POST /api/v1/chat/channels/{id:guid}/members"] = Access.Authenticated,
+        ["DELETE /api/v1/chat/channels/{id:guid}"] = Access.Authenticated,
+        ["GET /api/v1/chat/channels/{id:guid}/messages"] = Access.Authenticated,
+        ["POST /api/v1/chat/channels/{id:guid}/messages"] = Access.Authenticated,
+        ["PATCH /api/v1/chat/channels/{id:guid}/messages/{messageId:guid}"] = Access.Authenticated,
+        ["DELETE /api/v1/chat/channels/{id:guid}/messages/{messageId:guid}"] = Access.Authenticated,
+        ["POST /api/v1/chat/channels/{id:guid}/read"] = Access.Authenticated,
     };
 
     private IEnumerable<(string Key, bool AllowsAnonymous, bool HasAuthorize)> Endpoints() =>
@@ -238,6 +249,7 @@ public class AuthorizationMatrixTests(ApiFactory factory) : IClassFixture<ApiFac
                 .Replace("{teamId:guid}", Guid.CreateVersion7().ToString(), StringComparison.Ordinal)
                 .Replace("{sessionId:guid}", Guid.CreateVersion7().ToString(), StringComparison.Ordinal)
                 .Replace("{workspaceId:guid}", Guid.CreateVersion7().ToString(), StringComparison.Ordinal)
+                .Replace("{messageId:guid}", Guid.CreateVersion7().ToString(), StringComparison.Ordinal)
                 .Replace("{key}", "sample_key", StringComparison.Ordinal);
             using var request = new HttpRequestMessage(new HttpMethod(parts[0]), url);
             if (parts[0] is "POST" or "PUT" or "PATCH")
