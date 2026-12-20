@@ -12,7 +12,7 @@ public static class RedisSetup
     /// sliding-window rate limiter. Connects lazily and keeps retrying (<c>abortConnect=false</c>), so the API starts even when
     /// Redis is briefly unavailable; readiness reports it.
     /// </summary>
-    internal static IServiceCollection AddCirvoRedis(this IServiceCollection services, IConfiguration configuration)
+    public static IServiceCollection AddCirvoRedis(this IServiceCollection services, IConfiguration configuration)
     {
         var connectionString = configuration.GetConnectionString("Redis");
         if (string.IsNullOrWhiteSpace(connectionString))

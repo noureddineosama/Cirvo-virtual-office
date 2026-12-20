@@ -45,6 +45,19 @@ public static class Permissions
     public const string ReportsSchedule = "reports.schedule";
     public const string NotificationsUse = "notifications.use";
 
+    // Realtime & Media (Phase 8)
+    public const string RealtimeConnect = "realtime.connect";
+    public const string MediaModerate = "media.moderate";
+
+    // Recordings & Google Drive (Phase 9)
+    public const string RecordingsStart = "recordings.start";
+    public const string RecordingsView = "recordings.view";
+    public const string RecordingsManage = "recordings.manage";
+
+    // Billing & Entitlements (Phase 10)
+    public const string BillingView = "billing.view";
+    public const string BillingManage = "billing.manage";
+
     /// <summary>All seeded permissions grouped by system role.</summary>
     public static readonly IReadOnlyDictionary<string, string[]> RoleMatrix = new Dictionary<string, string[]>(StringComparer.Ordinal)
     {
@@ -80,6 +93,13 @@ public static class Permissions
             ReportsExport,
             ReportsSchedule,
             NotificationsUse,
+            RealtimeConnect,
+            MediaModerate,
+            RecordingsStart,
+            RecordingsView,
+            RecordingsManage,
+            BillingView,
+            BillingManage,
         ],
         ["SeniorMentor"] =
         [
@@ -95,6 +115,10 @@ public static class Permissions
             ReportsView,
             ReportsExport,
             NotificationsUse,
+            RealtimeConnect,
+            MediaModerate,
+            RecordingsStart,
+            RecordingsView,
         ],
         ["Student"] =
         [
@@ -104,10 +128,13 @@ public static class Permissions
             AttendanceCorrectionsRequest,
             ReportsView,
             NotificationsUse,
+            RealtimeConnect,
+            RecordingsView,
         ],
         ["Guest"] =
         [
             GuestEnter,
+            RealtimeConnect,
         ],
     };
 }

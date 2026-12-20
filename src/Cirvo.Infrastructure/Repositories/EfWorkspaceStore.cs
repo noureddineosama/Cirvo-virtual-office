@@ -41,6 +41,9 @@ internal sealed class EfWorkspaceStore(
     public Task<Room?> FindRoomByIdAsync(WorkspaceId workspaceId, RoomId roomId, CancellationToken cancellationToken = default) =>
         db.Set<Room>().Include(r => r.AccessRule).FirstOrDefaultAsync(r => r.WorkspaceId == workspaceId && r.Id == roomId && r.ArchivedAt == null, cancellationToken);
 
+    public Task<Room?> FindRoomAsync(RoomId roomId, CancellationToken cancellationToken = default) =>
+        db.Set<Room>().Include(r => r.AccessRule).FirstOrDefaultAsync(r => r.Id == roomId && r.ArchivedAt == null, cancellationToken);
+
     public void AddRoom(Room room) => db.Set<Room>().Add(room);
 
     public void AddRoomAccessRule(RoomAccessRule rule) => db.Set<RoomAccessRule>().Add(rule);

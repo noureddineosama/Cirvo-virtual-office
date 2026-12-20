@@ -4,6 +4,7 @@
     <Project Path="src/Cirvo.Application/Cirvo.Application.csproj" />
     <Project Path="src/Cirvo.Infrastructure/Cirvo.Infrastructure.csproj" />
     <Project Path="src/Cirvo.Api/Cirvo.Api.csproj" />
+    <Project Path="src/Cirvo.WorldServer/Cirvo.WorldServer.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Cirvo.Tests/Cirvo.Tests.csproj" />

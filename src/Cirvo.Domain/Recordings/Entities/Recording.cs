@@ -79,4 +79,151 @@ public sealed class Recording : TenantAggregate<RecordingId>
         Status = RecordingStatus.Recording,
         StartedAt = now,
     };
+
+    public bool CanManualRetry => Status == RecordingStatus.Failed;
+
+    public bool IsRetentionExpired(DateTimeOffset now, int retentionDays) =>
+        Status != RecordingStatus.Deleted
+        && UploadedAt is { } uploadedAt
+        && now >= uploadedAt.AddDays(retentionDays);
+
+    public void AttachEgress(string egressId, string fileName)
+    {
+        EgressId = Guard.AgainstNullOrWhiteSpace(egressId, nameof(egressId));
+        FileName = Guard.AgainstNullOrWhiteSpace(fileName, nameof(fileName));
+    }
+
+    public void MarkFinalizing(DateTimeOffset endedAt)
+    {
+        if (Status != RecordingStatus.Recording)
+        {
+            throw new InvalidOperationException($"Cannot finalize recording in status {Status}.");
+        }
+
+        Status = RecordingStatus.Finalizing;
+        EndedAt = endedAt;
+        DurationSeconds = Math.Max(0, (int)Math.Round((endedAt - StartedAt).TotalSeconds));
+    }
+
+    public void QueueForUpload(string tempObjectKey, string fileName, long sizeBytes, DateTimeOffset? endedAt = null)
+    {
+        if (Status is not (RecordingStatus.Recording or RecordingStatus.Finalizing or RecordingStatus.Failed))
+        {
+            throw new InvalidOperationException($"Cannot queue recording for upload from status {Status}.");
+        }
+
+        TempObjectKey = Guard.AgainstNullOrWhiteSpace(tempObjectKey, nameof(tempObjectKey));
+        FileName = Guard.AgainstNullOrWhiteSpace(fileName, nameof(fileName));
+        SizeBytes = Math.Max(0, sizeBytes);
+        if (endedAt is { } end && EndedAt is null)
+        {
+            EndedAt = end;
+            DurationSeconds = Math.Max(0, (int)Math.Round((end - StartedAt).TotalSeconds));
+        }
+
+        Status = RecordingStatus.Queued;
+        NextRetryAt = null;
+        FailureCode = null;
+        FailureMessage = null;
+    }
+
+    public UploadAttempt BeginUpload(DateTimeOffset now)
+    {
+        if (Status is not (RecordingStatus.Queued or RecordingStatus.Retrying))
+        {
+            throw new InvalidOperationException($"Cannot begin upload from status {Status}.");
+        }
+
+        AttemptCount++;
+        Status = RecordingStatus.Uploading;
+        NextRetryAt = null;
+        var attempt = UploadAttempt.Begin(Id, AttemptCount, now);
+        _uploadAttempts.Add(attempt);
+        return attempt;
+    }
+
+    public void PersistUploadSessionUri(string sessionUri)
+    {
+        UploadSessionUri = Guard.AgainstNullOrWhiteSpace(sessionUri, nameof(sessionUri));
+    }
+
+    public void UpdateProgress(int percent)
+    {
+        UploadProgressPercent = Math.Clamp(percent, 0, 100);
+    }
+
+    public void MarkUploaded(string driveFileId, string? driveWebLink, DateTimeOffset uploadedAt)
+    {
+        Status = RecordingStatus.Uploaded;
+        DriveFileId = Guard.AgainstNullOrWhiteSpace(driveFileId, nameof(driveFileId));
+        DriveWebLink = driveWebLink;
+        UploadProgressPercent = 100;
+        UploadedAt = uploadedAt;
+        UploadSessionUri = null;
+        NextRetryAt = null;
+        FailureCode = null;
+        FailureMessage = null;
+    }
+
+    public void ScheduleRetry(DateTimeOffset nextRetryAt, string errorCode, string errorMessage)
+    {
+        FailureCode = errorCode;
+        FailureMessage = errorMessage;
+
+        if (AttemptCount >= MaxAttempts)
+        {
+            Status = RecordingStatus.Failed;
+            NextRetryAt = null;
+            return;
+        }
+
+        Status = RecordingStatus.Retrying;
+        NextRetryAt = nextRetryAt;
+    }
+
+    public void MarkFailed(string errorCode, string errorMessage)
+    {
+        Status = RecordingStatus.Failed;
+        FailureCode = errorCode;
+        FailureMessage = errorMessage;
+        NextRetryAt = null;
+    }
+
+    public void RequestManualRetry()
+    {
+        if (Status != RecordingStatus.Failed)
+        {
+            throw new InvalidOperationException($"Manual retry is only allowed when status is {RecordingStatus.Failed}.");
+        }
+
+        AttemptCount = 0;
+        Status = RecordingStatus.Queued;
+        NextRetryAt = null;
+        FailureCode = null;
+        FailureMessage = null;
+    }
+
+    public void ClearTempObjectKey() => TempObjectKey = null;
+
+    public void MarkDeleted(DateTimeOffset deletedAt)
+    {
+        Status = RecordingStatus.Deleted;
+        DeletedAt = deletedAt;
+        TempObjectKey = null;
+        UploadSessionUri = null;
+    }
+
+    public RecordingConsent RecordConsent(MemberId? memberId, GuestIdentityId? guestId, string noticeVersion, string? ip, DateTimeOffset now)
+    {
+        var consent = RecordingConsent.Give(Id, memberId, guestId, noticeVersion, ip, now);
+        _consents.Add(consent);
+        return consent;
+    }
+
+    public RecordingAccessLog RecordAccess(MemberId memberId, RecordingAccessAction action, string? ip, DateTimeOffset now)
+    {
+        var log = RecordingAccessLog.Log(Id, memberId, action, ip, now);
+        _accessLogs.Add(log);
+        return log;
+    }
 }

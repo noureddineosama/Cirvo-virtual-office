@@ -5,6 +5,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Cirvo.Api\Cirvo.Api.csproj" />
+    <ProjectReference Include="..\..\src\Cirvo.WorldServer\Cirvo.WorldServer.csproj" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" />
     <PackageReference Include="xunit.v3" />
