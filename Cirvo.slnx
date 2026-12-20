@@ -10,5 +10,6 @@
     <Project Path="tests/Cirvo.SecurityTests/Cirvo.SecurityTests.csproj" />
     <Project Path="tests/Cirvo.TenantIsolationTests/Cirvo.TenantIsolationTests.csproj" />
     <Project Path="tests/Cirvo.LoadTests/Cirvo.LoadTests.csproj" />
+    <Project Path="tests/Cirvo.IntegrationTests/Cirvo.IntegrationTests.csproj" />
   </Folder>
 </Solution>

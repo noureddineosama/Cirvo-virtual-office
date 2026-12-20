@@ -90,3 +90,12 @@ dotnet_diagnostic.IDE0026.severity = none
 dotnet_diagnostic.IDE0027.severity = none
 dotnet_diagnostic.IDE0053.severity = none
 dotnet_diagnostic.IDE0061.severity = none
+
+# Tests: passing TestContext.Current.CancellationToken everywhere is noise for these short-lived tests.
+[tests/**/*.cs]
+dotnet_diagnostic.xUnit1051.severity = suggestion
+
+# EF Core generated migrations and snapshots: not hand-maintained, excluded from analyzers/format.
+[**/Persistence/Migrations/**/*.cs]
+generated_code = true
+dotnet_analyzer_diagnostic.severity = none

@@ -323,7 +323,7 @@ Tasks
 - [ ] 🆕 **Feature flags** (`Microsoft.FeatureManagement`): `messaging`, `two_factor`, `billing_gateway`, `google_calendar`, per-tenant overrides.
 - [ ] 🆕 **Seed & demo data** (also used by tests/NBomber): sample organization *Masar Bootcamp* (teams Frontend/Backend/UI/UX, mentors, students, rooms Reception/Studio A/Focus room/Lounge/Mentor desks/Guest booth, weekly schedules Sat–Fri, grace 10, heartbeat 30 s, min attendance 80 %, Drive-connected with sample recordings in every upload state) — so dashboards can be built against the exact numbers in the design.
 - [ ] 🆕 **API conventions doc:** pagination (cursor), filtering/sorting syntax, `Idempotency-Key`, ETag/If-Match, date/time rules (UTC in API, org-TZ rendering by client), money in minor units + ISO currency, phone always E.164.
-- [~] **RLS plumbing (spike + integration tests with Testcontainers/PgBouncer):** create `cirvo_app` (no owner/BYPASSRLS) and owner roles; migration helper that adds `ENABLE` + `FORCE ROW LEVEL SECURITY` and the `tenant_id = current_setting('app.tenant_id')::uuid` policy to every `ITenantScoped` table; `DbTransactionInterceptor` issuing `set_config('app.tenant_id', @id, true)` at transaction start; fail-closed behaviour (no tenant set ⇒ zero rows). No official EF Core guidance exists for this, so it is validated by tests, not assumed. *(SQL + `cirvo_app` role script written; not yet tested with Testcontainers/PgBouncer)*
+- [~] **RLS plumbing (spike + integration tests with Testcontainers/PgBouncer):** create `cirvo_app` (no owner/BYPASSRLS) and owner roles; migration helper that adds `ENABLE` + `FORCE ROW LEVEL SECURITY` and the `tenant_id = current_setting('app.tenant_id')::uuid` policy to every `ITenantScoped` table; `DbTransactionInterceptor` issuing `set_config('app.tenant_id', @id, true)` at transaction start; fail-closed behaviour (no tenant set ⇒ zero rows). No official EF Core guidance exists for this, so it is validated by tests, not assumed. *(Now covered by `RowLevelSecurityTests` against a real PostgreSQL 17 via Testcontainers: forced RLS + policy + org FK on every tenant table, fail-closed, cross-tenant write/reference rejected, immutable audit log. The same checks were also run by hand through PgBouncer in transaction mode. Remaining: automated concurrent A/B run through PgBouncer under load.)*
 - [x] Architecture tests + sample vertical slice ("ping" command/query) proving the pipeline. *(arch tests + slice written; slice not yet run end-to-end — needs the outbox)*
 
 **Exit criteria:** A sample command goes Controller → pipeline → handler → repository → outbox → event handler under test; architecture tests enforce layering.
@@ -756,6 +756,8 @@ Rules: permissions are additive **claims resolved on the server per request** (n
 
 ## 7. Data model (initial, per module)
 
+> **Implemented in code:** all entities live in `src/Cirvo.Domain` (one folder per module); the generated full ERD and SQL are in `Docs/schema/` (`dotnet run --project tools/Cirvo.SchemaTool`). Migrations are created per phase.
+>
 > SRS §9 is explicitly "a starting model, not the final ERD". All tenant tables carry `tenant_id` (indexed, leading column in composite indexes), `created_at`, `updated_at`, `created_by`, `row_version`.
 
 | Module / schema | Tables |

@@ -34,3 +34,9 @@ Scopes: `domain`, `application`, `infra`, `api`, `identity`, `tenancy`, `attenda
 
 ## Security
 Report vulnerabilities privately to the maintainers (do not open a public issue). Every vulnerability gets a failing test before the fix.
+
+## Database migrations
+- Local database: `pwsh deploy/dev-up.ps1`, then `pwsh deploy/migrate.ps1` (applies the app and platform migrations as the owner role; the API runs as the low-privilege `cirvo_app` role).
+- Change an entity or mapping, then scaffold: `pwsh deploy/migrate.ps1 -Add <Name>`. A test fails if the model and migrations drift.
+- A new **tenant** table must call `migrationBuilder.ProtectTenantTable("app", "<table>")` in the migration (organization foreign key + forced row-level security); the isolation tests check every table.
+- Production never migrates on startup: CI/CD runs an idempotent SQL bundle (`dotnet ef migrations bundle`) as the owner role.
