@@ -74,6 +74,11 @@ public sealed class LiveKitMediaProvider(
         return Task.FromResult(new MediaTokenResult(token, opts.ServerUrl, request.RoomName, expiresAt));
     }
 
+    private static string? SanitizeForLog(string? value) =>
+        value?
+            .Replace("\r", string.Empty, StringComparison.Ordinal)
+            .Replace("\n", string.Empty, StringComparison.Ordinal);
+
     public Task ModerateAsync(
         string roomName,
         string participantIdentity,
@@ -81,9 +86,11 @@ public sealed class LiveKitMediaProvider(
         string? reason,
         CancellationToken cancellationToken = default)
     {
+        var sanitizedReason = SanitizeForLog(reason);
+
         logger.LogInformation(
             "LiveKit moderation action {Action} issued for participant {Participant} in room {Room} (reason: {Reason})",
-            action, participantIdentity, roomName, reason);
+            action, participantIdentity, roomName, sanitizedReason);
         return Task.CompletedTask;
     }
 
