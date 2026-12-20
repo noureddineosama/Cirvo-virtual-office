@@ -1,5 +1,6 @@
-using Cirvo.Application.Context;
-using Cirvo.Domain.Identifiers;
+using Cirvo.Application.Common.Constants;
+using Cirvo.Application.Common.Interfaces;
+using Cirvo.Domain.Common.Identifiers;
 using Serilog.Context;
 
 namespace Cirvo.Api.Middleware;
@@ -24,7 +25,7 @@ internal sealed class RequestContextMiddleware(RequestDelegate next)
         idempotency.Key = context.Request.Headers["Idempotency-Key"].FirstOrDefault();
 
         if (context.User.Identity?.IsAuthenticated == true
-            && Guid.TryParse(context.User.FindFirst("org_id")?.Value, out var orgId) && orgId != Guid.Empty)
+            && Guid.TryParse(context.User.FindFirst(AuthClaimTypes.OrganizationId)?.Value, out var orgId) && orgId != Guid.Empty)
         {
             tenant.Set(new TenantId(orgId));
         }
