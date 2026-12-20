@@ -35,4 +35,31 @@ public sealed class OrganizationMember : TenantAggregate<MemberId>
         Status = status,
         InvitedByMemberId = invitedBy,
     };
+
+    public void Activate(DateTimeOffset now)
+    {
+        Status = MembershipStatus.Active;
+        JoinedAt ??= now;
+        SuspendedAt = null;
+    }
+
+    public void ChangeRole(RoleId roleId) => RoleId = roleId;
+
+    public void Suspend(DateTimeOffset now)
+    {
+        Status = MembershipStatus.Suspended;
+        SuspendedAt = now;
+    }
+
+    public void Reactivate()
+    {
+        Status = MembershipStatus.Active;
+        SuspendedAt = null;
+    }
+
+    public void Remove(DateTimeOffset now)
+    {
+        Status = MembershipStatus.Removed;
+        RemovedAt = now;
+    }
 }

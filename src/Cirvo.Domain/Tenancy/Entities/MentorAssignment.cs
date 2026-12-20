@@ -27,4 +27,6 @@ public sealed class MentorAssignment : TenantEntity<MentorAssignmentId>
         MentorMemberId = mentorMemberId,
         AssignedAt = now,
     };
+
+    public void Unassign(DateTimeOffset now) => UnassignedAt ??= now;
 }

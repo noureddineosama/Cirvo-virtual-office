@@ -34,4 +34,10 @@ public sealed class Workspace : TenantAggregate<WorkspaceId>
         Slug = Guard.AgainstNullOrWhiteSpace(slug),
         IsDefault = isDefault,
     };
+
+    public void Update(string name) => Name = Guard.AgainstNullOrWhiteSpace(name);
+
+    public void SetCurrentMapVersion(MapVersionId mapVersionId) => CurrentMapVersionId = mapVersionId;
+
+    public void Archive(DateTimeOffset now) => ArchivedAt ??= now;
 }

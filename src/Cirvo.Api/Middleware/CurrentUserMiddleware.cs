@@ -15,7 +15,10 @@ internal sealed class CurrentUserMiddleware(RequestDelegate next)
             && Guid.TryParse(principal.FindFirstValue(AuthClaimTypes.Subject) ?? principal.FindFirstValue(ClaimTypes.NameIdentifier), out var id)
             && id != Guid.Empty)
         {
-            currentUser.Set(new UserId(id), principal.FindAll(AuthClaimTypes.Permission).Select(c => c.Value));
+            UserSessionId? sessionId = Guid.TryParse(principal.FindFirstValue(AuthClaimTypes.SessionId), out var sid) && sid != Guid.Empty
+                ? new UserSessionId(sid)
+                : null;
+            currentUser.Set(new UserId(id), principal.FindAll(AuthClaimTypes.Permission).Select(c => c.Value), sessionId);
         }
 
         return next(context);
