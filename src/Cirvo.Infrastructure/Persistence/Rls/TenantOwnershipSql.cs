@@ -55,4 +55,15 @@ public static class TenantOwnershipSql
         migrationBuilder.Sql(AddForeignKey(schema, table));
         return migrationBuilder.EnableTenantRls(schema, table);
     }
+
+    /// <summary>Reverse of <see cref="ProtectTenantTable"/>, for a migration's <c>Down()</c>.</summary>
+    public static MigrationBuilder UnprotectTenantTable(this MigrationBuilder migrationBuilder, string schema, string table)
+    {
+        var qualified = $"\"{schema}\".\"{table}\"";
+        migrationBuilder.Sql($"DROP POLICY IF EXISTS {RlsSql.PolicyName} ON {qualified};");
+        migrationBuilder.Sql($"ALTER TABLE {qualified} NO FORCE ROW LEVEL SECURITY;");
+        migrationBuilder.Sql($"ALTER TABLE {qualified} DISABLE ROW LEVEL SECURITY;");
+        migrationBuilder.Sql($"ALTER TABLE {qualified} DROP CONSTRAINT IF EXISTS \"{ConstraintName(table)}\";");
+        return migrationBuilder;
+    }
 }
