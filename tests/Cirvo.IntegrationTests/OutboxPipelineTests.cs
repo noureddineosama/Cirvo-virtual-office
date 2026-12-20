@@ -60,8 +60,9 @@ public class OutboxPipelineTests(ApiFactory factory) : IClassFixture<ApiFactory>
     [Fact]
     public async Task A_message_without_a_tenant_header_is_dead_lettered_and_never_processed()
     {
-        var before = await DatabaseSetup.ScalarAsync(factory.OwnerConnectionString, null, "SELECT count(*) FROM messaging.wolverine_dead_letters");
+        // Resolving the bus first starts the host, which is what creates the Wolverine tables.
         var bus = factory.Services.GetRequiredService<IMessageBus>();
+        var before = await DatabaseSetup.ScalarAsync(factory.OwnerConnectionString, null, "SELECT count(*) FROM messaging.wolverine_dead_letters");
 
         await bus.PublishAsync(new PingRecordedIntegrationEvent(Guid.CreateVersion7(), ApiFactory.TenantA, "no-tenant-header"));
 

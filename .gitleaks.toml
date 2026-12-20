@@ -1,0 +1,9 @@
+title = "Cirvo gitleaks config"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Throwaway signing key used only by the integration-test host"
+paths = ['''tests/Cirvo\.IntegrationTests/ApiFactory\.cs''']
+regexes = ['''integration-tests-signing-key-[0-9a-f-]+''']
