@@ -1,5 +1,6 @@
 using Cirvo.Application.Common.Interfaces;
 using Cirvo.Application.Common.Models;
+using Cirvo.Infrastructure.Billing;
 using Cirvo.Infrastructure.Caching;
 using Cirvo.Infrastructure.DataProtection;
 using Cirvo.Infrastructure.Dispatching;
@@ -11,6 +12,8 @@ using Cirvo.Infrastructure.Messaging;
 using Cirvo.Infrastructure.Notifications;
 using Cirvo.Infrastructure.Persistence.Context;
 using Cirvo.Infrastructure.Persistence.Interceptors;
+using Cirvo.Infrastructure.Realtime;
+using Cirvo.Infrastructure.Recordings;
 using Cirvo.Infrastructure.Redis;
 using Cirvo.Infrastructure.Repositories;
 using Cirvo.Infrastructure.Sms;
@@ -48,6 +51,9 @@ public static class DependencyInjection
             .AddBackgroundJobs(configuration, connectionString)
             .AddWebhooks()
             .AddMessaging(configuration, connectionString)
+            .AddRealtimeAndMedia(configuration)
+            .AddRecordingsAndDrive(configuration)
+            .AddBillingAndEntitlements()
             .AddFeatureFlags()
             .AddCirvoDataProtection(connectionString);
     }
@@ -185,6 +191,39 @@ public static class DependencyInjection
     {
         services.AddFeatureManagement();
         services.AddScoped<IFeatureGate, FeatureFlags.FeatureGate>();
+        return services;
+    }
+
+    private static IServiceCollection AddRealtimeAndMedia(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.Configure<LiveKitOptions>(configuration.GetSection(LiveKitOptions.SectionName));
+        services.AddSingleton<IRealtimeTicketStore, RedisRealtimeTicketStore>();
+        services.TryAddSingleton<IMediaProvider, LiveKitMediaProvider>();
+        return services;
+    }
+
+    private static IServiceCollection AddRecordingsAndDrive(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.Configure<GoogleDriveOptions>(configuration.GetSection(GoogleDriveOptions.SectionName));
+        services.AddScoped<IRecordingStore, EfRecordingStore>();
+        services.AddSingleton<IDriveTokenProtector, DataProtectionDriveTokenProtector>();
+        services.AddSingleton<IDriveOAuthStateStore, RedisDriveOAuthStateStore>();
+        services.TryAddSingleton<ITempRecordingStorage, LocalTempRecordingStorage>();
+        services.TryAddSingleton<ILiveKitEgressClient, FakeLiveKitEgressClient>();
+        services.AddHttpClient<IGoogleOAuthService, HttpGoogleOAuthService>();
+        services.AddHttpClient<IGoogleDriveClient, HttpGoogleDriveClient>();
+        services.AddScoped<IRecordingUploadProcessor, RecordingUploadProcessor>();
+        services.AddScoped<RecordingRetentionJob>();
+        return services;
+    }
+
+    private static IServiceCollection AddBillingAndEntitlements(this IServiceCollection services)
+    {
+        services.AddScoped<IBillingStore, EfBillingStore>();
+        services.AddScoped<IEntitlementService, EntitlementService>();
+        services.AddScoped<PlanSeeder>();
+        services.TryAddSingleton<IBillingProvider, ManualBillingProvider>();
+        services.AddScoped<ExpireTrialsJob>();
         return services;
     }
 }

@@ -1,0 +1,95 @@
+asyncapi: 3.0.0
+info:
+  title: Cirvo World Server SignalR Hub
+  version: 1.0.0
+  description: >
+    Real-time virtual office hub for authoritative 2D grid movement, live presence,
+    proximity audio/video triggers, guest approval, and recording consent notices.
+    Clients connect using a single-use ticket from POST /api/v1/realtime/ticket (?ticket=...).
+servers:
+  world:
+    host: localhost:5200
+    pathname: /hubs/world
+    protocol: wss
+channels:
+  clientToHub:
+    address: /hubs/world#client
+    messages:
+      JoinWorkspace:
+        summary: Join the authenticated workspace shard (optionally with a resumeToken)
+        payload:
+          type: object
+          properties:
+            resumeToken: { type: string, nullable: true }
+      Move:
+        summary: Submit an authoritative 2D logical grid movement intent
+        payload:
+          type: object
+          required: [targetX, targetY]
+          properties:
+            targetX: { type: integer }
+            targetY: { type: integer }
+            facing: { type: string, nullable: true }
+      EnterRoom:
+        summary: Request entry into a room boundary
+        payload:
+          type: object
+          required: [roomId]
+          properties:
+            roomId: { type: string, format: uuid }
+      LeaveRoom:
+        summary: Leave the current room
+        payload:
+          type: object
+          required: [roomId]
+          properties:
+            roomId: { type: string, format: uuid }
+      SetPresence:
+        summary: Update live presence state (stored in Redis only, never written to attendance)
+        payload:
+          type: object
+          required: [state]
+          properties:
+            state: { type: string, enum: [Online, Away, InMeeting, DoNotDisturb] }
+      StartBreak:
+        summary: Start a participant break
+      EndBreak:
+        summary: End a participant break
+      RequestGuestAccess:
+        summary: Request host approval to enter a restricted room as a guest
+        payload:
+          type: object
+          required: [roomId]
+          properties:
+            roomId: { type: string, format: uuid }
+      Heartbeat:
+        summary: Emit verified presence heartbeat to the attendance stream
+  hubToClient:
+    address: /hubs/world#server
+    messages:
+      Snapshot:
+        summary: Authoritative workspace state snapshot or incremental diff
+      PresenceChanged:
+        summary: Participant presence or break status changed
+      ProximityChanged:
+        summary: Nearby participants within proximity radius changed
+      AccessDenied:
+        summary: Room entry denied due to visibility or permissions
+      ConnectionLost:
+        summary: Connection interrupted
+      Reconnected:
+        summary: Connection resumed with a fresh resumeToken
+      RecordingStateChanged:
+        summary: Room recording started or stopped (consentRequired flag)
+      GuestRequestPending:
+        summary: A guest requested approval to join a room
+      GuestRequestApproved:
+        summary: Host approved a guest join request
+      GuestRequestDenied:
+        summary: Host denied a guest join request
+      Kicked:
+        summary: Participant was disconnected by server or moderation
+      PolicyChanged:
+        summary: Organization heartbeat or reconnect policy changed
+      NotificationReceived:
+        summary: Real-time in-app notification pushed to the participant

@@ -36,4 +36,18 @@ public sealed class Plan : GlobalAggregate<PlanId>
         PricePerSeatMinor = pricePerSeatMinor,
         Currency = Guard.AgainstNullOrWhiteSpace(currency),
     };
+
+    public PlanFeature AddLimit(string key, long? limit)
+    {
+        var feature = PlanFeature.Limit(Id, key, limit);
+        _features.Add(feature);
+        return feature;
+    }
+
+    public PlanFeature AddFlag(string key, bool enabled)
+    {
+        var feature = PlanFeature.Flag(Id, key, enabled);
+        _features.Add(feature);
+        return feature;
+    }
 }
