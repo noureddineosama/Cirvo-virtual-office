@@ -36,4 +36,6 @@ public sealed class Notification : TenantEntity<NotificationId>
         Body = body,
         DataJson = dataJson,
     };
+
+    public void MarkRead(DateTimeOffset readAt) => ReadAt ??= readAt;
 }

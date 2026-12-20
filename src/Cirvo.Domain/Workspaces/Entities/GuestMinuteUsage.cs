@@ -16,4 +16,6 @@ public sealed class GuestMinuteUsage : TenantEntity<GuestMinuteUsageId>
     public long Minutes { get; private set; }
 
     public static GuestMinuteUsage Open(DateOnly periodMonth) => new() { Id = GuestMinuteUsageId.New(), PeriodMonth = periodMonth };
+
+    public void AddMinutes(long minutes) => Minutes += Guard.AgainstOutOfRange(minutes, 1, 100_000);
 }

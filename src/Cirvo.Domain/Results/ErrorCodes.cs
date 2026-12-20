@@ -29,7 +29,13 @@ public static class ErrorCodes
         public const string SessionExpired = "auth.session_expired";
         public const string OtpInvalid = "auth.otp_invalid";
         public const string OtpExpired = "auth.otp_expired";
+        public const string OtpLocked = "auth.otp_locked";
+        public const string ResetTokenInvalid = "auth.reset_token_invalid";
         public const string PasswordTooWeak = "auth.password_too_weak";
+        public const string PhoneInUse = "auth.phone_in_use";
+        public const string SessionNotFound = "auth.session_not_found";
+        public const string MemberNotFound = "auth.member_not_found";
+        public const string ReasonRequired = "auth.reason_required";
     }
 
     public static class Tenant
@@ -44,6 +50,26 @@ public static class ErrorCodes
         public const string Rejected = "org.rejected";
         public const string Suspended = "org.suspended";
         public const string ReadOnly = "org.read_only";
+        public const string NotFound = "org.not_found";
+        public const string TeamNotFound = "org.team_not_found";
+        public const string CannotCreateContent = "org.cannot_create_content";
+    }
+
+    public static class Platform
+    {
+        public const string RegistrationNotFound = "platform.registration_not_found";
+        public const string RegistrationAlreadyReviewed = "platform.registration_already_reviewed";
+        public const string SelfApprovalForbidden = "platform.self_approval_forbidden";
+        public const string SettingNotFound = "platform.setting_not_found";
+    }
+
+    public static class Workspace
+    {
+        public const string NotFound = "workspace.not_found";
+        public const string RoomNotFound = "workspace.room_not_found";
+        public const string MapVersionNotFound = "workspace.map_version_not_found";
+        public const string MapSchemaInvalid = "workspace.map_schema_invalid";
+        public const string GuestJoinRequestNotFound = "workspace.guest_join_request_not_found";
     }
 
     public static class Link
@@ -60,11 +86,39 @@ public static class ErrorCodes
         public const string DuplicatePhone = "invitation.duplicate_phone";
     }
 
+    public static class Scheduling
+    {
+        public const string RuleNotFound = "scheduling.rule_not_found";
+        public const string SessionNotFound = "scheduling.session_not_found";
+        public const string HolidayNotFound = "scheduling.holiday_not_found";
+        public const string AbsenceNotFound = "scheduling.absence_not_found";
+        public const string InvalidTimeZone = "scheduling.invalid_time_zone";
+        public const string InvalidTransition = "scheduling.invalid_transition";
+        public const string PastSessionImmutable = "scheduling.past_session_immutable";
+        public const string AbsenceAlreadyDecided = "scheduling.absence_already_decided";
+    }
+
     public static class Attendance
     {
         public const string SessionNotFound = "attendance.session_not_found";
         public const string AdjustmentReasonRequired = "attendance.adjustment_reason_required";
         public const string AlreadyFinal = "attendance.already_final";
+        public const string CorrectionNotFound = "attendance.correction_not_found";
+        public const string CorrectionAlreadyDecided = "attendance.correction_already_decided";
+        public const string SelfAdjustmentForbidden = "attendance.self_adjustment_forbidden";
+    }
+
+    public static class Reporting
+    {
+        public const string ExportNotFound = "reporting.export_not_found";
+        public const string ExportExpired = "reporting.export_expired";
+        public const string ExportSignatureInvalid = "reporting.export_signature_invalid";
+        public const string ScheduleNotFound = "reporting.schedule_not_found";
+    }
+
+    public static class Notifications
+    {
+        public const string NotFound = "notifications.not_found";
     }
 
     public static class Recording

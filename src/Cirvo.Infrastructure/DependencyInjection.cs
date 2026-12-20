@@ -1,16 +1,22 @@
 using Cirvo.Application.Common.Interfaces;
+using Cirvo.Application.Common.Models;
 using Cirvo.Infrastructure.Caching;
 using Cirvo.Infrastructure.DataProtection;
 using Cirvo.Infrastructure.Dispatching;
+using Cirvo.Infrastructure.Email;
 using Cirvo.Infrastructure.Idempotency;
 using Cirvo.Infrastructure.Identity;
 using Cirvo.Infrastructure.Jobs;
 using Cirvo.Infrastructure.Messaging;
+using Cirvo.Infrastructure.Notifications;
 using Cirvo.Infrastructure.Persistence.Context;
 using Cirvo.Infrastructure.Persistence.Interceptors;
 using Cirvo.Infrastructure.Redis;
 using Cirvo.Infrastructure.Repositories;
+using Cirvo.Infrastructure.Sms;
+using Cirvo.Infrastructure.Storage;
 using Cirvo.Infrastructure.Tenancy;
+using Cirvo.Infrastructure.Time;
 using Cirvo.Infrastructure.Webhooks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -36,6 +42,7 @@ public static class DependencyInjection
             .AddCqrsDispatching()
             .AddClockAndTimeZones()
             .AddTenancyAndRequestContext()
+            .AddIdentityAndSms(configuration)
             .AddPersistence(connectionString)
             .AddCaching(configuration)
             .AddBackgroundJobs(configuration, connectionString)
@@ -56,6 +63,7 @@ public static class DependencyInjection
     {
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<IDateTimeZoneProvider>(DateTimeZoneProviders.Tzdb);
+        services.AddSingleton<ITimeZoneConverter, NodaTimeZoneConverter>();
         return services;
     }
 
@@ -70,6 +78,26 @@ public static class DependencyInjection
         services.AddScoped<ICurrentUser>(sp => sp.GetRequiredService<CurrentUser>());
         services.AddScoped<ISettableCurrentUser>(sp => sp.GetRequiredService<CurrentUser>());
         services.TryAddScoped<IPermissionEvaluator, ClaimsPermissionEvaluator>();
+        return services;
+    }
+
+    private static IServiceCollection AddIdentityAndSms(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.Configure<AuthPolicySettings>(configuration.GetSection(AuthPolicySettings.SectionName));
+        services.Configure<AuthCryptoOptions>(configuration.GetSection(AuthCryptoOptions.SectionName));
+        services.Configure<SmsOptions>(configuration.GetSection(SmsOptions.SectionName));
+
+        services.AddSingleton<IPasswordHasher, Argon2PasswordHasher>();
+        services.AddSingleton<IPhoneNumberParser, LibPhoneNumberParser>();
+        services.AddSingleton<IJwtTokenService, JwtTokenService>();
+        services.AddScoped<IAuthStore, EfAuthStore>();
+        services.AddScoped<ISessionValidator, RedisSessionValidator>();
+        services.AddScoped<IResetTokenStore, RedisResetTokenStore>();
+
+        services.AddSingleton<IDevOtpStore, InMemoryDevOtpStore>();
+        services.TryAddSingleton<ISmsTransport, FakeSmsTransport>();
+        services.AddSingleton<ISmsSender, GuardedSmsSender>();
+        services.TryAddSingleton<IEmailSender, FakeEmailSender>();
         return services;
     }
 
@@ -95,6 +123,23 @@ public static class DependencyInjection
         services.AddScoped<IAuditTrail, EfAuditTrail>();
         services.AddScoped<IWebhookStore, EfWebhookStore>();
         services.AddScoped<IPingReadService, PingReadService>();
+        services.AddScoped<RbacSeeder>();
+        services.AddScoped<IPlatformStore, EfPlatformStore>();
+        services.AddScoped<ITenancyStore, EfTenancyStore>();
+        services.AddScoped<IWorkspaceStore, EfWorkspaceStore>();
+        services.AddScoped<ISchedulingStore, EfSchedulingStore>();
+        services.AddScoped<IAttendanceStore, EfAttendanceStore>();
+        services.AddScoped<IReportingStore, EfReportingStore>();
+        services.AddScoped<INotificationStore, EfNotificationStore>();
+        services.AddScoped<INotificationService, NotificationService>();
+        services.AddSingleton<IExportStorage, LocalSignedExportStorage>();
+        services.AddSingleton<IHeartbeatStream, RedisHeartbeatStream>();
+        services.AddScoped<ExpireInvitationsJob>();
+        services.AddScoped<ScheduleSessionGeneratorJob>();
+        services.AddScoped<FinalizeAttendanceJob>();
+        services.AddScoped<HeartbeatBatchConsumerJob>();
+        services.AddScoped<RefreshReportingSummariesJob>();
+        services.AddScoped<SendScheduledSummariesJob>();
 
         services.AddDbContext<PlatformDbContext>(o => o
             .UseNpgsql(connectionString, npgsql => npgsql.MigrationsHistoryTable("__ef_migrations", "platform"))

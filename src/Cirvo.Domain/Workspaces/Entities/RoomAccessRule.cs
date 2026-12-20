@@ -33,4 +33,20 @@ public sealed class RoomAccessRule : TenantEntity<RoomAccessRuleId>
         RoomId = roomId,
         Visibility = visibility,
     };
+
+    public void Configure(
+        RoomVisibility visibility,
+        bool guestsAllowed,
+        bool allowMicrophone,
+        bool allowCamera,
+        bool allowScreenShare,
+        bool recordingAllowed)
+    {
+        Visibility = visibility;
+        GuestsAllowed = guestsAllowed;
+        AllowMicrophone = allowMicrophone;
+        AllowCamera = allowCamera;
+        AllowScreenShare = allowScreenShare;
+        RecordingAllowed = recordingAllowed;
+    }
 }

@@ -30,4 +30,12 @@ public sealed class Team : TenantAggregate<TeamId>
         Name = Guard.AgainstNullOrWhiteSpace(name),
         Description = description,
     };
+
+    public void Update(string name, string? description)
+    {
+        Name = Guard.AgainstNullOrWhiteSpace(name);
+        Description = description;
+    }
+
+    public void Archive(DateTimeOffset now) => ArchivedAt ??= now;
 }

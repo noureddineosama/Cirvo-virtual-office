@@ -32,4 +32,16 @@ public sealed class DailyAttendanceSummary : TenantEntity<DailyAttendanceSummary
     public long ConnectedSeconds { get; private set; }
 
     public static DailyAttendanceSummary Open(DateOnly date, TeamId? teamId) => new() { Id = DailyAttendanceSummaryId.New(), Date = date, TeamId = teamId };
+
+    public void Update(int expected, int present, int onTime, int late, int absent, int excused, int pendingReview, long connectedSeconds)
+    {
+        Expected = expected;
+        Present = present;
+        OnTime = onTime;
+        Late = late;
+        Absent = absent;
+        Excused = excused;
+        PendingReview = pendingReview;
+        ConnectedSeconds = connectedSeconds;
+    }
 }

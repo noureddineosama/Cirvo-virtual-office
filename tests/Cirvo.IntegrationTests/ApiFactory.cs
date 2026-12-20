@@ -51,6 +51,12 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("ConnectionStrings:Postgres", AppConnectionString);
         builder.UseSetting("ConnectionStrings:Redis", RedisConnectionString);
         builder.UseSetting("Jwt:SigningKey", SigningKey);
+        builder.UseSetting("Auth:PasswordPepper", "integration-tests-password-pepper-0123456789-abcdef");
+        builder.UseSetting("Auth:Argon2MemoryKiB", "4096");
+        builder.UseSetting("Auth:Argon2Iterations", "1");
+        builder.UseSetting("Auth:LoginRateLimitPerIp", "200");
+        builder.UseSetting("Auth:OtpRateLimitPerIp", "200");
+        builder.UseSetting("DevTools:Enabled", "true");
         builder.UseSetting("OpenApi:Enabled", "true");
         builder.UseSetting("Hangfire:Server:Enabled", "true");
         builder.UseSetting("Hangfire:DashboardEnabled", "true");

@@ -49,4 +49,21 @@ public sealed class CompanyRegistrationRequest : GlobalAggregate<CompanyRegistra
         TermsAcceptedAt = now,
         Status = RegistrationStatus.Pending,
     };
+
+    public void Approve(UserId reviewedBy, OrganizationId organizationId, UserId applicantUserId, DateTimeOffset now)
+    {
+        Status = RegistrationStatus.Approved;
+        ReviewedBy = reviewedBy;
+        ReviewedAt = now;
+        OrganizationId = organizationId;
+        ApplicantUserId = applicantUserId;
+    }
+
+    public void Reject(UserId reviewedBy, string reason, DateTimeOffset now)
+    {
+        Status = RegistrationStatus.Rejected;
+        ReviewedBy = reviewedBy;
+        ReviewedAt = now;
+        RejectionReason = Guard.AgainstNullOrWhiteSpace(reason);
+    }
 }

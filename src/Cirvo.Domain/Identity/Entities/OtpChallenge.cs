@@ -35,7 +35,7 @@ public sealed class OtpChallenge : Entity<OtpChallengeId>
 
     public DateTimeOffset? VerifiedAt { get; private set; }
 
-    public static OtpChallenge Issue(UserId? userId, string phoneE164, OtpPurpose purpose, string codeHash, int maxAttempts, DateTimeOffset now, TimeSpan ttl) => new()
+    public static OtpChallenge Issue(UserId? userId, string phoneE164, OtpPurpose purpose, string codeHash, int maxAttempts, DateTimeOffset now, TimeSpan ttl, DeviceId? deviceId = null, string? ipAddress = null) => new()
     {
         Id = OtpChallengeId.New(),
         UserId = userId,
@@ -44,7 +44,32 @@ public sealed class OtpChallenge : Entity<OtpChallengeId>
         CodeHash = Guard.AgainstNullOrWhiteSpace(codeHash),
         Status = OtpStatus.Issued,
         MaxAttempts = maxAttempts,
+        DeviceId = deviceId,
+        IpAddress = ipAddress,
         CreatedAt = now,
         ExpiresAt = now + ttl,
     };
+
+    public bool IsExpired(DateTimeOffset now) => ExpiresAt <= now;
+
+    public bool IsLocked => Status == OtpStatus.Locked || AttemptCount >= MaxAttempts;
+
+    public bool IsUsable(DateTimeOffset now) => Status == OtpStatus.Issued && !IsExpired(now) && AttemptCount < MaxAttempts;
+
+    public void RecordFailedAttempt()
+    {
+        AttemptCount++;
+        if (AttemptCount >= MaxAttempts)
+        {
+            Status = OtpStatus.Locked;
+        }
+    }
+
+    public void MarkExpired() => Status = OtpStatus.Expired;
+
+    public void MarkVerified(DateTimeOffset now)
+    {
+        Status = OtpStatus.Verified;
+        VerifiedAt = now;
+    }
 }

@@ -15,6 +15,11 @@ public abstract class ApiControllerBase(ISender sender, IApiProblemFactory probl
 
     protected IActionResult ToProblem(Error error)
     {
+        if (error.RetryAfterSeconds is { } retryAfter && retryAfter > 0)
+        {
+            Response.Headers.RetryAfter = retryAfter.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
+
         var problem = problems.Create(error, HttpContext.TraceIdentifier);
         return new ObjectResult(problem) { StatusCode = problem.Status };
     }

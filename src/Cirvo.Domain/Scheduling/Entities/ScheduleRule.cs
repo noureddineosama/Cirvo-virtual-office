@@ -35,12 +35,36 @@ public sealed class ScheduleRule : TenantAggregate<ScheduleRuleId>
 
     public DateTimeOffset? EndedAt { get; private set; }
 
-    public static ScheduleRule Create(string name, ScheduleKind kind, ScheduleAudience audience, TeamId? teamId) => new()
+    public static ScheduleRule Create(string name, ScheduleKind kind, ScheduleAudience audience, TeamId? teamId, WorkspaceId? workspaceId = null, RoomId? roomId = null) => new()
     {
         Id = ScheduleRuleId.New(),
         Name = Guard.AgainstNullOrWhiteSpace(name),
         Kind = kind,
         Audience = audience,
         TeamId = teamId,
+        WorkspaceId = workspaceId,
+        RoomId = roomId,
     };
+
+    public void UpdateDetails(string? name, WorkspaceId? workspaceId, RoomId? roomId)
+    {
+        if (!string.IsNullOrWhiteSpace(name))
+        {
+            Name = name.Trim();
+        }
+
+        if (workspaceId is not null)
+        {
+            WorkspaceId = workspaceId;
+        }
+
+        if (roomId is not null)
+        {
+            RoomId = roomId;
+        }
+    }
+
+    public void SetCurrentVersion(ScheduleRuleVersionId versionId) => CurrentVersionId = versionId;
+
+    public void End(DateTimeOffset endedAt) => EndedAt = endedAt;
 }

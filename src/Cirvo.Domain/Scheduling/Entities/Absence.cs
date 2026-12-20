@@ -32,4 +32,16 @@ public sealed class Absence : TenantEntity<AbsenceId>
         Reason = reason,
         Status = AbsenceStatus.Pending,
     };
+
+    public void Approve(MemberId decidedBy)
+    {
+        Status = AbsenceStatus.Approved;
+        DecidedByMemberId = decidedBy;
+    }
+
+    public void Reject(MemberId decidedBy)
+    {
+        Status = AbsenceStatus.Rejected;
+        DecidedByMemberId = decidedBy;
+    }
 }

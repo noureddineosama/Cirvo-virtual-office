@@ -37,4 +37,20 @@ public sealed class RefreshToken : Entity<RefreshTokenId>
         CreatedAt = now,
         ExpiresAt = expiresAt,
     };
+
+    public bool IsUsed => UsedAt is not null;
+
+    public bool IsRevoked => RevokedAt is not null;
+
+    public bool IsReuseCompromise => UsedAt is not null || RevokedAt is not null;
+
+    public bool IsExpired(DateTimeOffset now) => ExpiresAt <= now;
+
+    public void MarkUsed(DateTimeOffset now, RefreshTokenId replacedByTokenId)
+    {
+        UsedAt = now;
+        ReplacedByTokenId = replacedByTokenId;
+    }
+
+    public void Revoke(DateTimeOffset now) => RevokedAt ??= now;
 }

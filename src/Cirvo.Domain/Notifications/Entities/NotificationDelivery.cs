@@ -46,4 +46,25 @@ public sealed class NotificationDelivery : TenantEntity<NotificationDeliveryId>
         TemplateKey = Guard.AgainstNullOrWhiteSpace(templateKey),
         Status = DeliveryStatus.Queued,
     };
+
+    public void MarkSent(string provider, string? providerMessageId, DateTimeOffset sentAt, long costMinor = 0, string? costCurrency = null)
+    {
+        AttemptCount++;
+        Status = DeliveryStatus.Sent;
+        Provider = provider;
+        ProviderMessageId = providerMessageId;
+        SentAt = sentAt;
+        CostMinor = costMinor;
+        CostCurrency = costCurrency;
+        ErrorCode = null;
+    }
+
+    public void MarkDelivered() => Status = DeliveryStatus.Delivered;
+
+    public void MarkFailed(string errorCode)
+    {
+        AttemptCount++;
+        Status = DeliveryStatus.Failed;
+        ErrorCode = errorCode;
+    }
 }

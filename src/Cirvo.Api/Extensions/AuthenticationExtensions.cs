@@ -1,10 +1,14 @@
+using System.Security.Claims;
 using System.Text;
+using Cirvo.Application.Common.Constants;
+using Cirvo.Application.Common.Interfaces;
+using Cirvo.Domain.Common.Identifiers;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 
 namespace Cirvo.Api.Extensions;
 
-/// <summary>Bearer-token validation. Token issuing arrives with the Identity phase; here we only validate.</summary>
+/// <summary>Bearer-token validation with instant session-revocation enforcement via <see cref="ISessionValidator"/>.</summary>
 internal static class AuthenticationExtensions
 {
     private const int MinimumSigningKeyLength = 32;
@@ -26,6 +30,29 @@ internal static class AuthenticationExtensions
                 ClockSkew = TimeSpan.FromSeconds(30),
             };
             options.MapInboundClaims = false;
+            options.Events = new JwtBearerEvents
+            {
+                OnTokenValidated = async context =>
+                {
+                    var sidClaim = context.Principal?.FindFirstValue(AuthClaimTypes.SessionId);
+                    if (string.IsNullOrEmpty(sidClaim))
+                    {
+                        return;
+                    }
+
+                    if (!Guid.TryParse(sidClaim, out var sid) || sid == Guid.Empty)
+                    {
+                        context.Fail("Invalid session claim.");
+                        return;
+                    }
+
+                    var validator = context.HttpContext.RequestServices.GetRequiredService<ISessionValidator>();
+                    if (!await validator.IsSessionActiveAsync(new UserSessionId(sid), context.HttpContext.RequestAborted))
+                    {
+                        context.Fail("Session has been revoked or expired.");
+                    }
+                },
+            };
         });
         services.AddAuthorization();
         return services;

@@ -41,4 +41,22 @@ public sealed class CorrectionRequest : TenantAggregate<CorrectionRequestId>
         Reason = Guard.AgainstNullOrWhiteSpace(reason),
         State = CorrectionState.Pending,
     };
+
+    public void Approve(MemberId reviewedBy, DateTimeOffset reviewedAt, string? note)
+    {
+        State = CorrectionState.Approved;
+        ReviewedByMemberId = reviewedBy;
+        ReviewedAt = reviewedAt;
+        ReviewNote = note;
+    }
+
+    public void Reject(MemberId reviewedBy, DateTimeOffset reviewedAt, string? note)
+    {
+        State = CorrectionState.Rejected;
+        ReviewedByMemberId = reviewedBy;
+        ReviewedAt = reviewedAt;
+        ReviewNote = note;
+    }
+
+    public void Withdraw() => State = CorrectionState.Withdrawn;
 }

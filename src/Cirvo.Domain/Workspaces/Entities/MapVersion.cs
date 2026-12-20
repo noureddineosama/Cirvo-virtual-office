@@ -38,4 +38,10 @@ public sealed class MapVersion : TenantEntity<MapVersionId>
         GridHeight = Guard.AgainstOutOfRange(gridHeight, 1, 10_000),
         DataJson = dataJson,
     };
+
+    public void Publish(MemberId publishedBy, DateTimeOffset now)
+    {
+        PublishedAt ??= now;
+        PublishedByMemberId ??= publishedBy;
+    }
 }

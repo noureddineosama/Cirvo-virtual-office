@@ -29,4 +29,15 @@ public sealed class Device : Entity<DeviceId>
         FirstSeenAt = now,
         LastSeenAt = now,
     };
+
+    public void Touch(DateTimeOffset now, string? label = null)
+    {
+        LastSeenAt = now;
+        if (!string.IsNullOrWhiteSpace(label))
+        {
+            Label = label;
+        }
+    }
+
+    public void BindToUser(UserId userId) => UserId ??= userId;
 }

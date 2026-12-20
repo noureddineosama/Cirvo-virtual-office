@@ -67,4 +67,42 @@ public sealed class AttendanceSession : TenantAggregate<AttendanceSessionId>
         Status = AttendanceStatus.Scheduled,
         FinalizesAt = finalizesAt,
     };
+
+    public void ApplyCalculation(
+        AttendanceStatus status,
+        DateTimeOffset? firstVerifiedJoinAt,
+        DateTimeOffset? lastLeftAt,
+        int rawLatenessSeconds,
+        int countedLatenessSeconds,
+        int connectedSeconds,
+        int disconnectedSeconds,
+        int breakSeconds,
+        int idleSeconds,
+        int audioSeconds,
+        int videoSeconds,
+        int disconnectCount,
+        int leftEarlySeconds)
+    {
+        Status = status;
+        FirstVerifiedJoinAt = firstVerifiedJoinAt;
+        LastLeftAt = lastLeftAt;
+        RawLatenessSeconds = rawLatenessSeconds;
+        CountedLatenessSeconds = countedLatenessSeconds;
+        ConnectedSeconds = connectedSeconds;
+        DisconnectedSeconds = disconnectedSeconds;
+        BreakSeconds = breakSeconds;
+        IdleSeconds = idleSeconds;
+        AudioSeconds = audioSeconds;
+        VideoSeconds = videoSeconds;
+        DisconnectCount = disconnectCount;
+        LeftEarlySeconds = leftEarlySeconds;
+    }
+
+    public void ApplyManualStatus(AttendanceStatus status) => Status = status;
+
+    public void MarkFinal(DateTimeOffset now)
+    {
+        IsFinal = true;
+        FinalizedAt = now;
+    }
 }

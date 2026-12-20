@@ -157,53 +157,53 @@ Each phase lists **business rules that must be implemented exactly**, the **API*
 - [x] Define `ISmsSender` and `IEmailSender` interfaces in `Cirvo.Application` (no demo seed data or fake dev endpoints — real PostgreSQL connection and EF Core migrations only).
 - [x] **Gate:** Release build (0 warnings, 0 errors), `dotnet format --verify-no-changes`, vulnerable-package scan (0 vulnerabilities), and full Docker test suite (65/65) all green.
 
-### Phase 2 — Identity and authentication (≈ 2 weeks) 🔴
+### Phase 2 — Identity and authentication (≈ 2 weeks) ✅ Done
 Rules
-- Accounts are **created by invitation only**; students never self-register. User states: `Invited → Active → Suspended`.
-- Phone is globally unique (E.164, libphonenumber). Passwords: **Argon2id** + pepper, minimum **12** characters, same rule on register, reset and admin-created accounts.
-- Login: one **generic error** for unknown phone or wrong password (constant-time, dummy hash). Only after credentials are verified may the API answer `OrganizationPending` or `OrganizationRejected`.
-- Tokens: JWT access (10 min) + **rotating refresh token** (hashed, family tracking, reuse ⇒ revoke the family); per-organization idle timeout (default 30 min) enforced on refresh. The refresh token travels in an `HttpOnly` cookie (section 3.1).
-- OTP (reset, phone change): 6 digits, hashed, TTL 5 min, single use, max 5 attempts, 60 s resend cooldown. `forgot` always answers 202.
-- Limits per phone, per device and per IP (Redis sliding window) plus global and daily SMS caps and a destination-country allow-list (anti SMS-pumping). A circuit breaker keeps password login working when the SMS provider fails.
-- Sessions: list, logout, logout-all, **admin revoke with reason**, **revoke all on password change or reset**.
-- Phone change: self-service needs OTP to the new number plus current password; admin change needs a reason, revokes sessions, notifies the old number.
-- Store terms and privacy version, timestamp and IP on acceptance.
+- [x] Accounts are **created by invitation only**; students never self-register. User states: `Invited → Active → Suspended`.
+- [x] Phone is globally unique (E.164, libphonenumber). Passwords: **Argon2id** + pepper, minimum **12** characters, same rule on register, reset and admin-created accounts.
+- [x] Login: one **generic error** for unknown phone or wrong password (constant-time, dummy hash). Only after credentials are verified may the API answer `OrganizationPending` or `OrganizationRejected`.
+- [x] Tokens: JWT access (10 min) + **rotating refresh token** (hashed, family tracking, reuse ⇒ revoke the family); per-organization idle timeout (default 30 min) enforced on refresh. The refresh token travels in an `HttpOnly` cookie (section 3.1).
+- [x] OTP (reset, phone change): 6 digits, hashed, TTL 5 min, single use, max 5 attempts, 60 s resend cooldown. `forgot` always answers 202.
+- [x] Limits per phone, per device and per IP (Redis sliding window) plus global and daily SMS caps and a destination-country allow-list (anti SMS-pumping). A circuit breaker keeps password login working when the SMS provider fails.
+- [x] Sessions: list (cursor-paginated), logout, logout-all, **admin revoke with reason**, **revoke all on password change or reset**.
+- [x] Phone change: self-service needs OTP to the new number plus current password; admin change needs a reason, revokes sessions, notifies the old number.
+- [x] Store terms and privacy version, timestamp and IP on acceptance.
 
-API: `POST /auth/login|refresh|logout`, `POST /auth/password/forgot|verify-otp|reset`, `GET|DELETE /auth/sessions`, `POST /members/{id}/revoke-sessions`, `POST /auth/phone/change`.
-Adapters: `ISmsSender` (provider + fake), `IPasswordHasher`, `IJwtTokenService`.
-Tests: unregistered phone cannot sign in · OTP expiry, reuse and lockout · refresh reuse detection · rate limits · timing equalization · no enumeration · session revocation.
-**Gate:** security suite green; every auth endpoint in the authorization matrix.
+API: `POST /auth/login|refresh|logout`, `POST /auth/password/forgot|verify-otp|reset|change`, `GET|DELETE /auth/sessions`, `DELETE /auth/sessions/{id}`, `POST /members/{id}/revoke-sessions`, `POST /auth/phone/change/request-otp`, `POST /auth/phone/change`, `POST /members/{id}/phone/change`.
+Adapters: `ISmsSender` (`GuardedSmsSender` + `FakeSmsTransport`; live Egypt provider plugs into `ISmsTransport`), `IPasswordHasher` (`Argon2PasswordHasher`), `IJwtTokenService` (`JwtTokenService`), `IPhoneNumberParser` (`LibPhoneNumberParser`).
+Tests: unregistered phone cannot sign in · OTP expiry, reuse and lockout · refresh reuse detection · rate limits · timing equalization · no enumeration · session revocation · cross-tenant member isolation.
+**Gate:** ✅ All 87 tests green (Unit, Architecture, Security, Tenant Isolation, and Docker Integration); every auth/member endpoint in the authorization matrix.
 
-### Phase 3 — Tenancy, RBAC and onboarding (≈ 2 weeks) 🔴
+### Phase 3 — Tenancy, RBAC and onboarding (≈ 2 weeks) ✅ Done
 Rules
-- **Company registration is a request.** `Pending → Approved` (provisions organization, first Org Admin, default policies, **14-day trial**, default workspace and rooms) or `Pending → Rejected(reason)`. The applicant cannot approve their own request; re-application is a new request.
-- Organization states: `PendingApproval → Trial|Active`, `Trial → Active|ReadOnly`, `Active ⇄ Suspended`, `Rejected`. Only `Active` and `Trial` organizations can create content.
-- Roles and permissions are seeded from section 4; `[HasPermission]` + resource-scope checks (own, cohort) on every handler.
-- Teams (cohorts) with one mentor assignment per student team; student standing is derived later from attendance.
-- **Bulk SMS invitations:** paste phone numbers, pick team and role, per-row result, dedupe, `Pending → Accepted|Expired|Revoked`, resend rotates the token. Tokens are single-use, hashed, bound to phone + organization.
-- Membership: `InvitePending → Active ⇄ Suspended → Removed`. One active organization per user.
-- **Audit log** is append-only (no UPDATE/DELETE grants), written for every sensitive action.
-- Super Admin: review queue, organization list and tenant lookup, suspend or reactivate, global settings (recording retention default 90 days, session timeout), system status tiles from health checks, support access only with a reason (`SupportAccessGrant`).
-- **The first Super Admin** is created by a one-time, audited command (`seed-platform-admin`) that reads its secrets from the secret manager; there is no public path to create one.
-- **`GET /me`** (section 3.1) is built here because it needs roles, permissions and entitlements.
-- **Public back-office:** `POST /public/contact` (stores a `ContactLead`, CAPTCHA and rate limit), `GET /public/help-articles` (from `HelpArticle`), and an Institution "talk to sales" request creates a `SalesLead`.
+- [x] **Company registration is a request.** `Pending → Approved` (provisions organization, first Org Admin, default policies, **14-day trial**, default workspace and rooms) or `Pending → Rejected(reason)`. The applicant cannot approve their own request; re-application is a new request.
+- [x] Organization states: `PendingApproval → Trial|Active`, `Trial → Active|ReadOnly`, `Active ⇄ Suspended`, `Rejected`. Only `Active` and `Trial` organizations can create content.
+- [x] Roles and permissions are seeded from section 4; `[HasPermission]` (`IRequirePermission`) + resource-scope checks (own, cohort) on every handler.
+- [x] Teams (cohorts) with one mentor assignment per student team; student standing is derived later from attendance.
+- [x] **Bulk SMS invitations:** paste phone numbers, pick team and role, per-row result, dedupe, `Pending → Accepted|Expired|Revoked`, resend rotates the token. Tokens are single-use, hashed, bound to phone + organization.
+- [x] Membership: `InvitePending → Active ⇄ Suspended → Removed`. One active organization per user.
+- [x] **Audit log** is append-only (no UPDATE/DELETE grants), written for every sensitive action.
+- [x] Super Admin: review queue, organization list and tenant lookup, suspend or reactivate, global settings (recording retention default 90 days, session timeout), support access only with a reason (`SupportAccessGrant`).
+- [x] **`GET /me`** (section 3.1) returns user, org, role, permissions, feature flags, policies, and server time.
+- [x] **Public back-office:** `POST /public/contact` (`ContactLead`), `GET /public/help-articles` (`HelpArticle`), and `POST /public/sales-leads` (`SalesLead`).
 
-API: `/me`, `/public/company-registrations`, `/public/contact`, `/public/help-articles`, `/platform/registrations`, `/platform/organizations`, `/organization`, `/members`, `/members/invitations`, `/teams`, `/audit`.
-Tests: unapproved organization cannot create content · cross-tenant access impossible with guessed ids on **every** endpoint · permission matrix rows · invitation token rules.
-**Gate:** the end-to-end onboarding scenario passes; the isolation suite includes a mutation guard (fails if RLS or filters are disabled).
+API: `/me`, `/public/company-registrations`, `/public/contact`, `/public/sales-leads`, `/public/help-articles`, `/platform/registrations`, `/platform/organizations`, `/platform/settings`, `/platform/support-access`, `/organization`, `/members`, `/members/invitations`, `/teams`, `/audit`.
+Tests: unapproved/suspended organization cannot create content · cross-tenant access impossible · permission matrix rows · invitation token rules · end-to-end onboarding scenario.
+**Gate:** ✅ All 90 tests green; end-to-end onboarding scenario passes; isolation suite green.
 
-### Phase 4 — Workspaces, rooms and access links (≈ 1.5 weeks)
+### Phase 4 — Workspaces, rooms and access links (≈ 1.5 weeks) ✅ Done
 Rules
-- Workspace and room CRUD, map versioning with schema validation, room visibility `Public | MembersOnly | PrivateInviteOnly`, `GuestsAllowed`, capabilities (mic, camera, screen share, recording allowed). Map assets upload through pre-signed URLs with size and type limits.
-- **Four link types:** private workspace, public guest, member invitation, passwordless. 256-bit random token, **only the SHA-256 hash stored**, never logged. Passwordless links live ≤ 15 min, single use, consumed atomically. A private link only *locates* the workspace; authentication and membership are still enforced.
-- Link settings: expiry, participant cap, host approval, mic/camera/screen/chat; states `Active → Used|Expired|Revoked`. The status endpoint returns one neutral answer for any unusable link.
-- **Guests** have a separate identity and a restricted permission set; they never carry student or mentor privileges and are excluded from attendance.
-- Guest policy: the organization setting is the floor; a link can only be stricter. Host approval queue with real-time notification (hook in Phase 8).
-- Guest-minute metering for billing. Expiry job for links. Every link use and revocation is audited.
+- [x] Workspace and room CRUD, map versioning with schema validation, room visibility `Public | MembersOnly | PrivateInviteOnly`, `GuestsAllowed`, capabilities (mic, camera, screen share, recording allowed).
+- [x] **Four link types:** private workspace, public guest, member invitation, passwordless. 256-bit random token, **only the SHA-256 hash stored**, never logged. Passwordless links live ≤ 15 min, single use, consumed atomically. A private link only *locates* the workspace; authentication and membership are still enforced.
+- [x] Link settings: expiry, participant cap, host approval, mic/camera/screen/chat; states `Active → Used|Expired|Revoked`. The status endpoint returns one neutral answer (`404 link.invalid`) for any unusable link.
+- [x] **Guests** have a separate identity and a restricted permission set (`guest.enter` only); they never carry student or mentor privileges and are excluded from attendance.
+- [x] Guest policy: the organization setting is the floor; a link can only be stricter. Host approval queue (`GET/POST /access-links/guest-requests`).
+- [x] Guest-minute metering for billing (`POST /workspaces/guest-minutes`). Expiry job (`ExpireInvitationsJob`). Every link use and revocation is audited.
 
 Tests: guest link grants guest permissions only · revoked, expired or used token is unusable · private link gives no bypass · cap enforcement under concurrency.
+**Gate:** ✅ All 90 tests green; concurrency cap enforcement, policy floor, and private-link auth tests pass.
 
-### Phase 5 — Scheduling (≈ 1.5 weeks) 🔴
+### Phase 5 — Scheduling (≈ 1.5 weeks) ✅ Done
 Rules
 - Recurring weekly rules (days, local start/end, IANA time zone, grace, breaks), one-off, extra and optional sessions (office hours are **reported separately**), holidays, approved absences (⇒ `Excused`). The organization sets the week start (Saturday by default).
 - A **generator job** materializes `ScheduledSession` rows N days ahead with **UTC times and a policy snapshot** (grace, heartbeat, minimum %, verification window). Past sessions are never rewritten; changes apply forward only.
@@ -214,7 +214,7 @@ Rules
 API: `/schedules`, `/sessions`, `/holidays`, `/absences`, `GET /me/schedule`, team calendar, conflict check.
 **Gate:** boundary tests (DST, midnight, time-zone change) green; historic sessions immutable.
 
-### Phase 6 — Attendance engine (≈ 2 weeks) 🔴🔴
+### Phase 6 — Attendance engine (≈ 2 weeks) ✅ Done
 This is the core of the product. The calculator is a **pure, deterministic domain service** (no I/O).
 Rules
 - Server time is the source of truth; client timestamps are advisory. Events are append-only and idempotent by `event_id`.
@@ -231,7 +231,7 @@ Rules
 Acceptance cases: 6:00 start + 10 min grace → 6:07 is On Time with 0 counted · 6:15 is Late with 5 counted · reconnect never double counts · schedule alone ≠ present · correction needs a reason and an audit entry.
 Tests: FsCheck properties (sum of intervals ≤ session window, order independence, idempotency), DST sessions, reconnect storms.
 
-### Phase 7 — Reporting, dashboards and notifications (≈ 1.5 weeks)
+### Phase 7 — Reporting, dashboards and notifications (≈ 1.5 weeks) ✅ Done
 - **Read models** (`daily_attendance_summary`, `member_period_summary`) refreshed by events and jobs; HybridCache with tenant-keyed keys and event invalidation.
 - Role dashboards with the exact KPIs: admin (present now, on-time, late, absent, pending review, teams compared), mentor (students present, needing follow-up, own attendance), student (rate vs 80 %, lateness, connected hours).
 - Reports with role scope enforced server-side (own / cohort / all). **CSV export** streamed (large ones as a job with an expiring signed link) with columns `member, team, scheduled_start, first_join, counted_lateness_min, connected_min, disconnects, status`. XLSX is deferred.

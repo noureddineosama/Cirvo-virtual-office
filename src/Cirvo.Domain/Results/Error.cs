@@ -18,6 +18,9 @@ public sealed record Error(string Code, string Description, ErrorType Type = Err
 
     public IReadOnlyDictionary<string, string[]>? Details { get; init; }
 
+    /// <summary>Optional wait duration in seconds emitted as the HTTP <c>Retry-After</c> header on 429 responses.</summary>
+    public int? RetryAfterSeconds { get; init; }
+
     public static Error Failure(string code, string description) => new(code, description, ErrorType.Failure);
 
     public static Error Validation(string code, string description, IReadOnlyDictionary<string, string[]>? details = null) =>
@@ -31,5 +34,6 @@ public sealed record Error(string Code, string Description, ErrorType Type = Err
 
     public static Error Forbidden(string code, string description) => new(code, description, ErrorType.Forbidden);
 
-    public static Error TooManyRequests(string code, string description) => new(code, description, ErrorType.TooManyRequests);
+    public static Error TooManyRequests(string code, string description, int? retryAfterSeconds = null) =>
+        new(code, description, ErrorType.TooManyRequests) { RetryAfterSeconds = retryAfterSeconds };
 }
