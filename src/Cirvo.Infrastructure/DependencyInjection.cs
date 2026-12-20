@@ -1,4 +1,5 @@
 using Cirvo.Application.Common.Interfaces;
+using Cirvo.Application.Common.Models;
 using Cirvo.Infrastructure.Caching;
 using Cirvo.Infrastructure.DataProtection;
 using Cirvo.Infrastructure.Dispatching;
@@ -10,6 +11,7 @@ using Cirvo.Infrastructure.Persistence.Context;
 using Cirvo.Infrastructure.Persistence.Interceptors;
 using Cirvo.Infrastructure.Redis;
 using Cirvo.Infrastructure.Repositories;
+using Cirvo.Infrastructure.Sms;
 using Cirvo.Infrastructure.Tenancy;
 using Cirvo.Infrastructure.Webhooks;
 using Microsoft.EntityFrameworkCore;
@@ -36,6 +38,7 @@ public static class DependencyInjection
             .AddCqrsDispatching()
             .AddClockAndTimeZones()
             .AddTenancyAndRequestContext()
+            .AddIdentityAndSms(configuration)
             .AddPersistence(connectionString)
             .AddCaching(configuration)
             .AddBackgroundJobs(configuration, connectionString)
@@ -73,6 +76,25 @@ public static class DependencyInjection
         return services;
     }
 
+    private static IServiceCollection AddIdentityAndSms(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.Configure<AuthPolicySettings>(configuration.GetSection(AuthPolicySettings.SectionName));
+        services.Configure<AuthCryptoOptions>(configuration.GetSection(AuthCryptoOptions.SectionName));
+        services.Configure<SmsOptions>(configuration.GetSection(SmsOptions.SectionName));
+
+        services.AddSingleton<IPasswordHasher, Argon2PasswordHasher>();
+        services.AddSingleton<IPhoneNumberParser, LibPhoneNumberParser>();
+        services.AddSingleton<IJwtTokenService, JwtTokenService>();
+        services.AddScoped<IAuthStore, EfAuthStore>();
+        services.AddScoped<ISessionValidator, RedisSessionValidator>();
+        services.AddScoped<IResetTokenStore, RedisResetTokenStore>();
+
+        services.AddSingleton<IDevOtpStore, InMemoryDevOtpStore>();
+        services.TryAddSingleton<ISmsTransport, FakeSmsTransport>();
+        services.AddSingleton<ISmsSender, GuardedSmsSender>();
+        return services;
+    }
+
     private static IServiceCollection AddPersistence(this IServiceCollection services, string connectionString)
     {
         services.AddScoped<AuditableEntityInterceptor>();
@@ -95,6 +117,11 @@ public static class DependencyInjection
         services.AddScoped<IAuditTrail, EfAuditTrail>();
         services.AddScoped<IWebhookStore, EfWebhookStore>();
         services.AddScoped<IPingReadService, PingReadService>();
+        services.AddScoped<RbacSeeder>();
+        services.AddScoped<IPlatformStore, EfPlatformStore>();
+        services.AddScoped<ITenancyStore, EfTenancyStore>();
+        services.AddScoped<IWorkspaceStore, EfWorkspaceStore>();
+        services.AddScoped<ExpireInvitationsJob>();
 
         services.AddDbContext<PlatformDbContext>(o => o
             .UseNpgsql(connectionString, npgsql => npgsql.MigrationsHistoryTable("__ef_migrations", "platform"))

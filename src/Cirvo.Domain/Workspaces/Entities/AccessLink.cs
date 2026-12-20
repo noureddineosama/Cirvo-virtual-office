@@ -71,4 +71,55 @@ public sealed class AccessLink : TenantAggregate<AccessLinkId>
         MaxUses = maxUses,
         CreatedByMemberId = createdBy,
     };
+
+    public void Configure(
+        bool hostApprovalRequired,
+        bool allowMicrophone,
+        bool allowCamera,
+        bool allowScreenShare,
+        bool allowChat,
+        UserId? boundUserId = null,
+        string? boundPhoneE164 = null)
+    {
+        HostApprovalRequired = hostApprovalRequired;
+        AllowMicrophone = allowMicrophone;
+        AllowCamera = allowCamera;
+        AllowScreenShare = allowScreenShare;
+        AllowChat = allowChat;
+        BoundUserId = boundUserId;
+        BoundPhoneE164 = boundPhoneE164;
+    }
+
+    public AccessLinkStatus GetStatus(DateTimeOffset now)
+    {
+        if (RevokedAt is not null)
+        {
+            return AccessLinkStatus.Revoked;
+        }
+
+        if (ExpiresAt <= now)
+        {
+            return AccessLinkStatus.Expired;
+        }
+
+        if (MaxUses is { } cap && UseCount >= cap)
+        {
+            return AccessLinkStatus.Used;
+        }
+
+        if (Type == AccessLinkType.PasswordlessAccess && UsedAt is not null)
+        {
+            return AccessLinkStatus.Used;
+        }
+
+        return AccessLinkStatus.Active;
+    }
+
+    public bool IsUsable(DateTimeOffset now) => GetStatus(now) == AccessLinkStatus.Active;
+
+    public void Revoke(MemberId revokedBy, DateTimeOffset now)
+    {
+        RevokedAt ??= now;
+        RevokedByMemberId ??= revokedBy;
+    }
 }

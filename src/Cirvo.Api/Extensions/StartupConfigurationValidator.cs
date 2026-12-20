@@ -32,6 +32,20 @@ internal static class StartupConfigurationValidator
             problems.Add("ConnectionStrings:Postgres still uses the committed development password; supply it from the secret store.");
         }
 
+        if (environment.IsProduction())
+        {
+            var pepper = configuration["Auth:PasswordPepper"];
+            if (string.IsNullOrWhiteSpace(pepper) || pepper.Length < 32)
+            {
+                problems.Add("Auth:PasswordPepper must be configured (at least 32 characters) in Production.");
+            }
+
+            if (configuration.GetValue<bool>("DevTools:Enabled"))
+            {
+                problems.Add("DevTools:Enabled must be false in Production.");
+            }
+        }
+
         var origins = configuration.GetSection("Cors:Origins").Get<string[]>() ?? [];
         if (origins.Length == 0)
         {

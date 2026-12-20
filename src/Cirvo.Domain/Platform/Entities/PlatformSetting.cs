@@ -20,4 +20,6 @@ public sealed class PlatformSetting : GlobalEntity<PlatformSettingId>
         Key = Guard.AgainstNullOrWhiteSpace(key),
         Value = value,
     };
+
+    public void Update(string value) => Value = value;
 }

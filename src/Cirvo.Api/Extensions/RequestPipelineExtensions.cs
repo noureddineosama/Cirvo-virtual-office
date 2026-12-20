@@ -1,4 +1,5 @@
 using Cirvo.Api.Middleware;
+using Cirvo.Application.Common.Interfaces;
 using Cirvo.Infrastructure.Jobs;
 
 namespace Cirvo.Api.Extensions;
@@ -29,6 +30,16 @@ internal static class RequestPipelineExtensions
         app.MapApiDocumentation();
         app.UseCirvoHangfireDashboard(app.Configuration, app.Environment);
         app.MapControllers();
+        if (!app.Environment.IsProduction() && app.Configuration.GetValue<bool>("DevTools:Enabled"))
+        {
+            app.MapGet("/api/v1/dev/last-otp", (string phone, IDevOtpStore store) =>
+                store.GetLast(phone) is { } record
+                    ? Results.Ok(record)
+                    : Results.NotFound())
+                .AllowAnonymous()
+                .ExcludeFromDescription();
+        }
+
         app.MapApiHealthChecks();
         return app;
     }

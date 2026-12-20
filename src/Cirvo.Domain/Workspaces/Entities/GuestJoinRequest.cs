@@ -35,4 +35,18 @@ public sealed class GuestJoinRequest : TenantEntity<GuestJoinRequestId>
         Status = GuestJoinStatus.Requested,
         RequestedAt = now,
     };
+
+    public void Approve(MemberId decidedBy, DateTimeOffset now)
+    {
+        Status = GuestJoinStatus.Approved;
+        DecidedByMemberId = decidedBy;
+        DecidedAt = now;
+    }
+
+    public void Deny(MemberId decidedBy, DateTimeOffset now)
+    {
+        Status = GuestJoinStatus.Denied;
+        DecidedByMemberId = decidedBy;
+        DecidedAt = now;
+    }
 }

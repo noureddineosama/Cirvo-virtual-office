@@ -8,6 +8,8 @@ public interface ICurrentUser
 
     UserId? UserId { get; }
 
+    UserSessionId? SessionId { get; }
+
     /// <summary>Permission claims resolved for the current request (never baked into long-lived tokens).</summary>
     IReadOnlySet<string> Permissions { get; }
 

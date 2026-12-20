@@ -37,4 +37,22 @@ public sealed class Room : TenantAggregate<RoomId>
         Type = type,
         Capacity = capacity,
     };
+
+    public void Update(string name, RoomType type, int? capacity, string? boundaryJson, int? sortOrder)
+    {
+        Name = Guard.AgainstNullOrWhiteSpace(name);
+        Type = type;
+        Capacity = capacity;
+        if (!string.IsNullOrWhiteSpace(boundaryJson))
+        {
+            BoundaryJson = boundaryJson;
+        }
+
+        if (sortOrder is { } order)
+        {
+            SortOrder = order;
+        }
+    }
+
+    public void Archive(DateTimeOffset now) => ArchivedAt ??= now;
 }

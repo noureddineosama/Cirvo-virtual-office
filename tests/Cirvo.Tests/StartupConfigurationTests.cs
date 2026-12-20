@@ -14,6 +14,7 @@ public class StartupConfigurationTests
         ["ConnectionStrings:Redis"] = "redis:6379",
         ["Jwt:Issuer"] = "cirvo",
         ["Jwt:Audience"] = "cirvo-api",
+        ["Auth:PasswordPepper"] = "production-pepper-from-secret-store-0123456789",
         ["Cors:Origins:0"] = "https://app.example.com",
     };
 
@@ -70,5 +71,20 @@ public class StartupConfigurationTests
         settings["ConnectionStrings:Postgres"] = "Host=db;Username=cirvo_app;Password=cirvo_app_dev";
 
         string.Join(' ', Problems(settings)).Should().NotContain("Password=");
+    }
+
+    [Fact]
+    public void Production_rejects_missing_password_pepper_and_enabled_devtools()
+    {
+        var settings = Valid();
+        settings["Auth:PasswordPepper"] = "short";
+        settings["DevTools:Enabled"] = "true";
+
+        var problems = Problems(settings);
+        problems.Should().HaveCount(2);
+        problems.Should().Contain(p => p.Contains("Auth:PasswordPepper", StringComparison.Ordinal));
+        problems.Should().Contain(p => p.Contains("DevTools:Enabled", StringComparison.Ordinal));
+
+        Problems(settings, "Development").Should().BeEmpty();
     }
 }
