@@ -25,7 +25,7 @@ Scopes: `domain`, `application`, `infra`, `api`, `identity`, `tenancy`, `attenda
 3. `dotnet build Cirvo.slnx` then `dotnet test --solution Cirvo.slnx`.
 4. Before pushing: `dotnet format Cirvo.slnx` (CI runs `--verify-no-changes`).
 
-## Engineering rules (summary - details in `Docs/BACKEND_ROADMAP.md` section 5)
+## Engineering rules (summary - details in `Docs/BACKEND_ROADMAP.md` sections 3 and 8)
 - Layering is enforced by architecture tests: Domain depends on nothing; Application not on Infrastructure/Api; controllers do not touch EF.
 - Handlers return `Result<T>` for expected failures; time comes from `IClock`/`TimeProvider`, never `DateTime.UtcNow`.
 - Every tenant-owned entity implements `ITenantScoped`; every new endpoint declares its permission and is added to the authorization matrix and the isolation suite.
