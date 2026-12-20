@@ -22,8 +22,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
         with: { global-json-file: global.json }
       - name: Restore
         run: dotnet restore Cirvo.slnx
@@ -39,9 +39,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { fetch-depth: 0 }   # gitleaks needs full history
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with: { global-json-file: global.json }
       - name: Vulnerable packages (fail on any)
         run: |
@@ -57,8 +57,8 @@ jobs:
     timeout-minutes: 30
     permissions: { contents: read, security-events: write }
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
         with: { global-json-file: global.json }
       - uses: github/codeql-action/init@v3
         with: { languages: csharp }
@@ -70,7 +70,7 @@ jobs:
     timeout-minutes: 20
     needs: build-test
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Build API image
         run: docker build -f src/Cirvo.Api/Dockerfile -t cirvo-api:ci .
       - name: Trivy image scan
