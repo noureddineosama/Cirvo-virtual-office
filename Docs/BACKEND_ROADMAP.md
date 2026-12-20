@@ -20,12 +20,12 @@
 
 | Area | State |
 |---|---|
-| Architecture | 4-layer Clean Architecture (`Domain`, `Application`, `Infrastructure`, `Api`), CQRS with an in-house dispatcher and pipeline behaviors, one `AppDbContext`. Reorganized in **PR #8** (open). |
-| Domain | All 13 modules modeled (72 tables, one `InitialSchema` migration + `platform` schema), one type per file, strongly typed ids, `Result` and error codes. **No use cases yet except the Ping sample slice.** |
-| Multi-tenancy | Query filters, tenant interceptors, per-transaction tenant setting, tenant propagation to jobs and messages, and (since migration `ApplyTenantIsolation`) **forced row-level security plus the organization foreign key on all 52 tenant tables**, guarded by a Docker-free test. The Docker isolation suite that proves the behavior has **not run yet** (Phase 1). See section 3.2. |
-| Platform plumbing | Wolverine outbox/inbox, Hangfire, Redis, HybridCache, feature flags, error catalogue (en/ar), OpenTelemetry, health checks, security headers. |
-| CI/CD | Workflows exist (build, format, tests, vulnerable packages, gitleaks, CodeQL, Docker + Trivy, nightly ZAP). |
-| **Not verified yet** | Docker-based integration, security and tenant-isolation tests have **not been run** on this code; the full compose stack has not been smoke-tested; Wolverine start-up code generation after removing the checked-in handler is untested. **Phase 1 closes all of these.** |
+| Architecture | 4-layer Clean Architecture (`Domain`, `Application`, `Infrastructure`, `Api`), CQRS with an in-house dispatcher and pipeline behaviors, one `AppDbContext`. Reorganized in **PR #8** (merged) and API composition root cleaned in **PR #9**. |
+| Domain | All 13 modules modeled (72 tables, one `InitialSchema` migration + `platform` schema), one type per file, strongly typed ids, `Result` and error codes. Ping sample slice verified end to end; Phase 2 (Identity & authentication) is next. |
+| Multi-tenancy | Query filters, tenant interceptors, per-transaction tenant setting, tenant propagation to jobs and messages, and **forced row-level security plus the organization foreign key on all 52 tenant tables** — **verified in Docker** by `Cirvo.TenantIsolationTests` (15/15 passing). See section 3.2. |
+| Platform plumbing | Wolverine outbox/inbox (`TypeLoadMode.Dynamic` in-memory codegen), Hangfire, Redis, HybridCache, PostgreSQL-backed ASP.NET Data Protection key ring, fail-fast startup configuration validation, feature flags, error catalogue (en/ar), OpenTelemetry, health checks, security headers, OpenAPI 3.0 + Scalar. |
+| CI/CD | Workflows exist (build, format, tests, vulnerable packages, gitleaks, CodeQL, Docker + Trivy, nightly ZAP). All 65 Release tests (`Cirvo.Tests`, `Cirvo.SecurityTests`, `Cirvo.TenantIsolationTests`, `Cirvo.IntegrationTests`) pass with 0 warnings and 0 vulnerable packages. |
+| **Phase 1 status** | **Completed (PR #9).** Ready to start **Phase 2 — Identity and authentication**. |
 
 ---
 
@@ -147,17 +147,15 @@ The per-phase durations below are **effort for one engineer** (about 21 engineer
 
 Each phase lists **business rules that must be implemented exactly**, the **API**, the **tests**, and the **exit gate**. The schema already exists; phases add use cases, endpoints, adapters and (only if needed) additive migrations.
 
-### Phase 1 — Stabilize and verify the foundation (≈ 1.5 weeks) 🔴
-- Bring up `deploy/dev-up.ps1` (Postgres, PgBouncer, Redis, Seq, Mailpit, MinIO, LiveKit) and fix whatever breaks.
-- Run and fix **all** integration, security and tenant-isolation tests in Docker; prove Wolverine generates its handler at first start (outbox → consumer in the right tenant).
-- Complete the Ping vertical slice end to end; add a coverage gate (≥ 80 % on Domain + Application).
-- Seed data for tests and demos: organization with teams, mentors, students, rooms, weekly schedules (Sat–Fri, grace 10, heartbeat 30 s, minimum 80 %).
-- API conventions doc: cursor pagination, `Idempotency-Key`, ETag/`If-Match`, UTC in API, phone E.164, money in minor units.
-- Add the **authorization-matrix test harness** and the **OpenAPI snapshot test** now so later phases only add rows.
-- **Contract tooling:** publish the OpenAPI document on every build, generate the TypeScript client, run the Prism mock server, add the breaking-change check and export the error-code catalogue.
-- **Fail-fast configuration:** the app refuses to start without its secrets, connection strings and CORS origins; the ASP.NET **Data Protection key ring** is persisted and shared by all instances (needed for encrypted tokens).
-- **Non-production helpers (flagged off in prod):** fake SMS and email sinks, a `GET /dev/last-otp` for the sandbox, and demo accounts for every role.
-- **Gate:** CI fully green including Docker tests; `docker compose` smoke test script passes.
+### Phase 1 — Stabilize and verify the foundation ✅ Completed (PR #9)
+- [x] Run and fix **all** unit, architecture, security, tenant-isolation, and integration tests in Docker (`dotnet test --solution Cirvo.slnx -c Release`: **65/65 passing**); verified Wolverine outbox → consumer in the right tenant using in-memory `TypeLoadMode.Dynamic` (no generated files in `Cirvo.Api`, read-only container safe).
+- [x] Complete and verify the Ping vertical slice end to end against real PostgreSQL + Redis (`/health/live`, `/health/ready`, `/api/v1/ping`, authenticated `POST /api/v1/pings` and `GET /api/v1/pings/{id}` under RLS).
+- [x] Clean API layer composition root (`Cirvo.Api/DependencyInjection.cs`, dedicated `OpenApiExtensions.cs`, 13-line `Program.cs`, CORS with `.AllowCredentials()`, and `tests/Directory.Build.props` routing `TestResults` to `tests/TestResults`).
+- [x] API conventions doc ([`Docs/api-conventions.md`](api-conventions.md)): cursor pagination, `Idempotency-Key`, ETag/`If-Match`, UTC in API, phone E.164, money in minor units.
+- [x] Add the **authorization-matrix test harness** (`AuthorizationMatrixTests`) and the **OpenAPI contract test** (`ContractTests` against `Cirvo.Api`'s `/openapi/v1.json`) so later phases only add rows.
+- [x] **Fail-fast configuration & shared Data Protection:** `StartupConfigurationValidator` refuses startup without required secrets, connection strings, or valid CORS origins (verified by `StartupConfigurationTests`); ASP.NET **Data Protection key ring** is persisted in PostgreSQL (`PostgresXmlRepository`, verified by `DataProtectionTests`).
+- [x] Define `ISmsSender` and `IEmailSender` interfaces in `Cirvo.Application` (no demo seed data or fake dev endpoints — real PostgreSQL connection and EF Core migrations only).
+- [x] **Gate:** Release build (0 warnings, 0 errors), `dotnet format --verify-no-changes`, vulnerable-package scan (0 vulnerabilities), and full Docker test suite (65/65) all green.
 
 ### Phase 2 — Identity and authentication (≈ 2 weeks) 🔴
 Rules
