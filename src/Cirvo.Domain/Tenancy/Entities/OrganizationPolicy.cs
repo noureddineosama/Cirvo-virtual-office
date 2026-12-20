@@ -28,4 +28,49 @@ public sealed class OrganizationPolicy : TenantEntity<OrganizationPolicyId>
     public int RecordingRetentionDays { get; private set; } = 90;
 
     public static OrganizationPolicy Defaults() => new() { Id = OrganizationPolicyId.New() };
+
+    public void Update(
+        GuestApprovalMode? guestApproval = null,
+        bool? recordingsAllowed = null,
+        bool? mentorsMayRecord = null,
+        string? recordingConsentNotice = null,
+        bool? dailySummaryEmailEnabled = null,
+        int? sessionTimeoutMinutes = null,
+        int? recordingRetentionDays = null)
+    {
+        if (guestApproval is { } ga)
+        {
+            GuestApproval = ga;
+        }
+
+        if (recordingsAllowed is { } ra)
+        {
+            RecordingsAllowed = ra;
+        }
+
+        if (mentorsMayRecord is { } mmr)
+        {
+            MentorsMayRecord = mmr;
+        }
+
+        if (recordingConsentNotice is not null)
+        {
+            RecordingConsentNotice = recordingConsentNotice;
+        }
+
+        if (dailySummaryEmailEnabled is { } dse)
+        {
+            DailySummaryEmailEnabled = dse;
+        }
+
+        if (sessionTimeoutMinutes is { } stm && stm > 0)
+        {
+            SessionTimeoutMinutes = stm;
+        }
+
+        if (recordingRetentionDays is { } rrd && rrd > 0)
+        {
+            RecordingRetentionDays = rrd;
+        }
+    }
 }

@@ -15,20 +15,24 @@ internal sealed class CurrentUser : ICurrentUser, ISettableCurrentUser
 
     public UserId? UserId { get; private set; }
 
+    public UserSessionId? SessionId { get; private set; }
+
     public IReadOnlySet<string> Permissions => _permissions;
 
     public bool HasPermission(string permission) => _permissions.Contains(permission);
 
-    public void Set(UserId userId, IEnumerable<string> permissions)
+    public void Set(UserId userId, IEnumerable<string> permissions, UserSessionId? sessionId = null)
     {
         ArgumentNullException.ThrowIfNull(permissions);
         UserId = userId;
+        SessionId = sessionId;
         _permissions = permissions.ToHashSet(StringComparer.Ordinal);
     }
 
     public void Clear()
     {
         UserId = null;
+        SessionId = null;
         _permissions = new HashSet<string>(StringComparer.Ordinal);
     }
 }

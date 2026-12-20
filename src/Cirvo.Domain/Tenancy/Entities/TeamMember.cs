@@ -26,4 +26,6 @@ public sealed class TeamMember : TenantEntity<TeamMemberId>
         MemberId = memberId,
         JoinedAt = now,
     };
+
+    public void Leave(DateTimeOffset now) => LeftAt ??= now;
 }

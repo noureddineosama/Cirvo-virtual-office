@@ -50,4 +50,22 @@ public sealed class UserSession : Entity<UserSessionId>
         LastSeenAt = now,
         ExpiresAt = expiresAt,
     };
+
+    public bool IsActive(DateTimeOffset now) => RevokedAt is null && ExpiresAt > now;
+
+    public bool IsIdleExpired(DateTimeOffset now, TimeSpan idleTimeout) => now - LastSeenAt > idleTimeout;
+
+    public void Touch(DateTimeOffset now) => LastSeenAt = now;
+
+    public void Revoke(DateTimeOffset now, string reason, UserId? revokedByUserId = null)
+    {
+        if (RevokedAt is not null)
+        {
+            return;
+        }
+
+        RevokedAt = now;
+        RevokedReason = reason;
+        RevokedByUserId = revokedByUserId;
+    }
 }

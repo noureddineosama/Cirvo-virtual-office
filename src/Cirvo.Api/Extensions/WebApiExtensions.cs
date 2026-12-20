@@ -1,6 +1,7 @@
 using Asp.Versioning;
 using Cirvo.Api.Common;
 using Cirvo.Api.Middleware;
+using Cirvo.Application.Common.Interfaces;
 
 namespace Cirvo.Api.Extensions;
 
@@ -9,7 +10,10 @@ internal static class WebApiExtensions
 {
     public static IServiceCollection AddWebApi(this IServiceCollection services, IConfiguration configuration)
     {
+        services.AddHttpContextAccessor();
         services.AddSingleton<IApiProblemFactory, ApiProblemFactory>();
+        services.AddSingleton<IRefreshTokenCookieStore, HttpRefreshTokenCookieStore>();
+        services.AddSingleton<IClientRequestContext, HttpClientRequestContext>();
 
         services.AddControllers();
         services.AddProblemDetails();

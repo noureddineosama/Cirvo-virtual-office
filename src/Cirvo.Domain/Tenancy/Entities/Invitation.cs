@@ -51,4 +51,31 @@ public sealed class Invitation : TenantAggregate<InvitationId>
         InvitedByMemberId = invitedBy,
         ExpiresAt = expiresAt,
     };
+
+    public bool IsExpired(DateTimeOffset now) => ExpiresAt <= now;
+
+    public bool CanAccept(DateTimeOffset now) => Status == InvitationStatus.Pending && !IsExpired(now);
+
+    public void Accept(UserId userId, DateTimeOffset now)
+    {
+        Status = InvitationStatus.Accepted;
+        AcceptedByUserId = userId;
+        AcceptedAt = now;
+    }
+
+    public void Resend(string newTokenHash, DateTimeOffset newExpiresAt, DateTimeOffset now)
+    {
+        TokenHash = Guard.AgainstNullOrWhiteSpace(newTokenHash);
+        ExpiresAt = newExpiresAt;
+        LastSentAt = now;
+        ResendCount++;
+    }
+
+    public void Revoke(DateTimeOffset now)
+    {
+        Status = InvitationStatus.Revoked;
+        RevokedAt = now;
+    }
+
+    public void MarkExpired() => Status = InvitationStatus.Expired;
 }
