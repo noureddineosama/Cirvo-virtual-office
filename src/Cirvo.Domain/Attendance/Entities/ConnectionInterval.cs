@@ -23,12 +23,15 @@ public sealed class ConnectionInterval : TenantEntity<ConnectionIntervalId>
 
     public string? ConnectionId { get; private set; }
 
-    public static ConnectionInterval Open(AttendanceSessionId attendanceSessionId, IntervalKind kind, DateTimeOffset startedAt, string? connectionId) => new()
+    public static ConnectionInterval Open(AttendanceSessionId attendanceSessionId, IntervalKind kind, DateTimeOffset startedAt, string? connectionId, DateTimeOffset? endedAt = null) => new()
     {
         Id = ConnectionIntervalId.New(),
         AttendanceSessionId = attendanceSessionId,
         Kind = kind,
         StartedAt = startedAt,
+        EndedAt = endedAt,
         ConnectionId = connectionId,
     };
+
+    public void Close(DateTimeOffset endedAt) => EndedAt = endedAt;
 }

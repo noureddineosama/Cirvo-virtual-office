@@ -31,4 +31,22 @@ public sealed class MemberPeriodSummary : TenantEntity<MemberPeriodSummaryId>
     public int LeftEarlyCount { get; private set; }
 
     public static MemberPeriodSummary Open(MemberId memberId, SummaryPeriod period, DateOnly periodStart) => new() { Id = MemberPeriodSummaryId.New(), MemberId = memberId, Period = period, PeriodStart = periodStart };
+
+    public void Update(
+        int sessionsScheduled,
+        int sessionsAttended,
+        decimal punctualityPercent,
+        decimal averageLatenessMinutes,
+        long scheduledSeconds,
+        long connectedSeconds,
+        int leftEarlyCount)
+    {
+        SessionsScheduled = sessionsScheduled;
+        SessionsAttended = sessionsAttended;
+        PunctualityPercent = punctualityPercent;
+        AverageLatenessMinutes = averageLatenessMinutes;
+        ScheduledSeconds = scheduledSeconds;
+        ConnectedSeconds = connectedSeconds;
+        LeftEarlyCount = leftEarlyCount;
+    }
 }

@@ -21,4 +21,11 @@ public sealed class NotificationPreference : TenantEntity<NotificationPreference
     public bool Email { get; private set; }
 
     public static NotificationPreference For(UserId userId, NotificationType type) => new() { Id = NotificationPreferenceId.New(), UserId = userId, Type = type };
+
+    public void Update(bool inApp, bool sms, bool email)
+    {
+        InApp = inApp;
+        Sms = sms;
+        Email = email;
+    }
 }

@@ -28,6 +28,23 @@ public static class Permissions
     public const string GuestsApprove = "guests.approve";
     public const string GuestEnter = "guest.enter";
 
+    // Scheduling (Phase 5)
+    public const string SchedulesView = "schedules.view";
+    public const string SchedulesManage = "schedules.manage";
+    public const string SessionNotesWrite = "sessions.notes";
+
+    // Attendance (Phase 6)
+    public const string AttendanceView = "attendance.view";
+    public const string AttendanceAdjust = "attendance.adjust";
+    public const string AttendanceCorrectionsRequest = "attendance.corrections.request";
+    public const string AttendanceCorrectionsReview = "attendance.corrections.review";
+
+    // Reporting & Notifications (Phase 7)
+    public const string ReportsView = "reports.view";
+    public const string ReportsExport = "reports.export";
+    public const string ReportsSchedule = "reports.schedule";
+    public const string NotificationsUse = "notifications.use";
+
     /// <summary>All seeded permissions grouped by system role.</summary>
     public static readonly IReadOnlyDictionary<string, string[]> RoleMatrix = new Dictionary<string, string[]>(StringComparer.Ordinal)
     {
@@ -37,6 +54,7 @@ public static class Permissions
             PlatformOrganizationsManage,
             PlatformSettingsManage,
             PlatformSupportAccess,
+            NotificationsUse,
         ],
         ["OrganizationAdmin"] =
         [
@@ -52,6 +70,16 @@ public static class Permissions
             AccessLinksCreate,
             AccessLinksManage,
             GuestsApprove,
+            SchedulesView,
+            SchedulesManage,
+            SessionNotesWrite,
+            AttendanceView,
+            AttendanceAdjust,
+            AttendanceCorrectionsReview,
+            ReportsView,
+            ReportsExport,
+            ReportsSchedule,
+            NotificationsUse,
         ],
         ["SeniorMentor"] =
         [
@@ -60,10 +88,22 @@ public static class Permissions
             AccessLinksCreate,
             AccessLinksManage,
             GuestsApprove,
+            SchedulesView,
+            SessionNotesWrite,
+            AttendanceView,
+            AttendanceCorrectionsRequest,
+            ReportsView,
+            ReportsExport,
+            NotificationsUse,
         ],
         ["Student"] =
         [
             WorkspacesView,
+            SchedulesView,
+            AttendanceView,
+            AttendanceCorrectionsRequest,
+            ReportsView,
+            NotificationsUse,
         ],
         ["Guest"] =
         [

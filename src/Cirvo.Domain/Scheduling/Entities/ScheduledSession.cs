@@ -50,19 +50,63 @@ public sealed class ScheduledSession : TenantAggregate<ScheduledSessionId>
 
     public string? CancelledReason { get; private set; }
 
-    public static ScheduledSession Materialize(ScheduleRuleId? ruleId, ScheduleRuleVersionId? versionId, ScheduleKind kind, string title, DateTimeOffset startsUtc, DateTimeOffset endsUtc, string timeZoneId, int graceMinutes, string policySnapshotJson, DateTimeOffset verificationEndsUtc) => new()
+    public static ScheduledSession Materialize(
+        ScheduleRuleId? ruleId,
+        ScheduleRuleVersionId? versionId,
+        ScheduleKind kind,
+        string title,
+        DateTimeOffset startsUtc,
+        DateTimeOffset endsUtc,
+        string timeZoneId,
+        int graceMinutes,
+        string policySnapshotJson,
+        DateTimeOffset verificationEndsUtc,
+        TeamId? teamId = null,
+        WorkspaceId? workspaceId = null,
+        RoomId? roomId = null,
+        bool countsTowardAttendance = true) => new()
+        {
+            Id = ScheduledSessionId.New(),
+            RuleId = ruleId,
+            RuleVersionId = versionId,
+            Kind = kind,
+            Title = Guard.AgainstNullOrWhiteSpace(title),
+            TeamId = teamId,
+            WorkspaceId = workspaceId,
+            RoomId = roomId,
+            StartsAtUtc = startsUtc,
+            EndsAtUtc = endsUtc > startsUtc ? endsUtc : throw new ArgumentException("A session must end after it starts.", nameof(endsUtc)),
+            TimeZoneId = Guard.AgainstNullOrWhiteSpace(timeZoneId),
+            GraceMinutes = graceMinutes,
+            CountsTowardAttendance = countsTowardAttendance,
+            PolicySnapshotJson = policySnapshotJson,
+            VerificationWindowEndsAtUtc = verificationEndsUtc,
+            Status = SessionStatus.Scheduled,
+        };
+
+    public bool IsMutable(DateTimeOffset now) => Status == SessionStatus.Scheduled && StartsAtUtc > now;
+
+    public bool TryTransitionTo(SessionStatus next, DateTimeOffset now, string? cancelReason = null)
     {
-        Id = ScheduledSessionId.New(),
-        RuleId = ruleId,
-        RuleVersionId = versionId,
-        Kind = kind,
-        Title = Guard.AgainstNullOrWhiteSpace(title),
-        StartsAtUtc = startsUtc,
-        EndsAtUtc = endsUtc > startsUtc ? endsUtc : throw new ArgumentException("A session must end after it starts.", nameof(endsUtc)),
-        TimeZoneId = Guard.AgainstNullOrWhiteSpace(timeZoneId),
-        GraceMinutes = graceMinutes,
-        PolicySnapshotJson = policySnapshotJson,
-        VerificationWindowEndsAtUtc = verificationEndsUtc,
-        Status = SessionStatus.Scheduled,
-    };
+        switch (Status, next)
+        {
+            case (SessionStatus.Scheduled, SessionStatus.Live):
+                Status = SessionStatus.Live;
+                return true;
+            case (SessionStatus.Live, SessionStatus.Ended):
+            case (SessionStatus.Scheduled, SessionStatus.Ended):
+                Status = SessionStatus.Ended;
+                return true;
+            case (SessionStatus.Ended, SessionStatus.Finalized):
+                Status = SessionStatus.Finalized;
+                FinalizedAt = now;
+                return true;
+            case (SessionStatus.Scheduled, SessionStatus.Cancelled):
+                Status = SessionStatus.Cancelled;
+                CancelledReason = string.IsNullOrWhiteSpace(cancelReason) ? null : cancelReason.Trim();
+                return true;
+            default:
+                return false;
+        }
+    }
 }

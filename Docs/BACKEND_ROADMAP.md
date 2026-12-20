@@ -203,7 +203,7 @@ Rules
 Tests: guest link grants guest permissions only · revoked, expired or used token is unusable · private link gives no bypass · cap enforcement under concurrency.
 **Gate:** ✅ All 90 tests green; concurrency cap enforcement, policy floor, and private-link auth tests pass.
 
-### Phase 5 — Scheduling (≈ 1.5 weeks) 🔴
+### Phase 5 — Scheduling (≈ 1.5 weeks) ✅ Done
 Rules
 - Recurring weekly rules (days, local start/end, IANA time zone, grace, breaks), one-off, extra and optional sessions (office hours are **reported separately**), holidays, approved absences (⇒ `Excused`). The organization sets the week start (Saturday by default).
 - A **generator job** materializes `ScheduledSession` rows N days ahead with **UTC times and a policy snapshot** (grace, heartbeat, minimum %, verification window). Past sessions are never rewritten; changes apply forward only.
@@ -214,7 +214,7 @@ Rules
 API: `/schedules`, `/sessions`, `/holidays`, `/absences`, `GET /me/schedule`, team calendar, conflict check.
 **Gate:** boundary tests (DST, midnight, time-zone change) green; historic sessions immutable.
 
-### Phase 6 — Attendance engine (≈ 2 weeks) 🔴🔴
+### Phase 6 — Attendance engine (≈ 2 weeks) ✅ Done
 This is the core of the product. The calculator is a **pure, deterministic domain service** (no I/O).
 Rules
 - Server time is the source of truth; client timestamps are advisory. Events are append-only and idempotent by `event_id`.
@@ -231,7 +231,7 @@ Rules
 Acceptance cases: 6:00 start + 10 min grace → 6:07 is On Time with 0 counted · 6:15 is Late with 5 counted · reconnect never double counts · schedule alone ≠ present · correction needs a reason and an audit entry.
 Tests: FsCheck properties (sum of intervals ≤ session window, order independence, idempotency), DST sessions, reconnect storms.
 
-### Phase 7 — Reporting, dashboards and notifications (≈ 1.5 weeks)
+### Phase 7 — Reporting, dashboards and notifications (≈ 1.5 weeks) ✅ Done
 - **Read models** (`daily_attendance_summary`, `member_period_summary`) refreshed by events and jobs; HybridCache with tenant-keyed keys and event invalidation.
 - Role dashboards with the exact KPIs: admin (present now, on-time, late, absent, pending review, teams compared), mentor (students present, needing follow-up, own attendance), student (rate vs 80 %, lateness, connected hours).
 - Reports with role scope enforced server-side (own / cohort / all). **CSV export** streamed (large ones as a job with an expiring signed link) with columns `member, team, scheduled_start, first_join, counted_lateness_min, connected_min, disconnects, status`. XLSX is deferred.

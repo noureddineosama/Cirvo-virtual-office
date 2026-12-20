@@ -37,4 +37,24 @@ public sealed class ExportJob : TenantEntity<ExportJobId>
         ParametersJson = parametersJson,
         Status = ExportStatus.Queued,
     };
+
+    public void MarkRunning() => Status = ExportStatus.Running;
+
+    public void MarkReady(string objectKey, int rowCount, DateTimeOffset completedAt, DateTimeOffset expiresAt)
+    {
+        Status = ExportStatus.Ready;
+        ObjectKey = objectKey;
+        RowCount = rowCount;
+        CompletedAt = completedAt;
+        ExpiresAt = expiresAt;
+    }
+
+    public void MarkFailed(string errorCode, DateTimeOffset completedAt)
+    {
+        Status = ExportStatus.Failed;
+        ErrorCode = errorCode;
+        CompletedAt = completedAt;
+    }
+
+    public void MarkExpired() => Status = ExportStatus.Expired;
 }

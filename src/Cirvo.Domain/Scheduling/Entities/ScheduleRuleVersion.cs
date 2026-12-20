@@ -32,16 +32,26 @@ public sealed class ScheduleRuleVersion : TenantEntity<ScheduleRuleVersionId>
     /// <summary>Office hours may be optional; when false the session never lowers attendance %.</summary>
     public bool CountsTowardAttendance { get; private set; } = true;
 
-    public static ScheduleRuleVersion Create(ScheduleRuleId ruleId, int versionNumber, DateOnly effectiveFrom, WeekDays days, TimeOnly start, TimeOnly end, string timeZoneId, int graceMinutes) => new()
-    {
-        Id = ScheduleRuleVersionId.New(),
-        RuleId = ruleId,
-        VersionNumber = Guard.AgainstOutOfRange(versionNumber, 1, int.MaxValue),
-        EffectiveFrom = effectiveFrom,
-        Days = days,
-        StartLocalTime = start,
-        EndLocalTime = end,
-        TimeZoneId = Guard.AgainstNullOrWhiteSpace(timeZoneId),
-        GraceMinutes = graceMinutes,
-    };
+    public static ScheduleRuleVersion Create(
+        ScheduleRuleId ruleId,
+        int versionNumber,
+        DateOnly effectiveFrom,
+        WeekDays days,
+        TimeOnly start,
+        TimeOnly end,
+        string timeZoneId,
+        int graceMinutes,
+        bool countsTowardAttendance = true) => new()
+        {
+            Id = ScheduleRuleVersionId.New(),
+            RuleId = ruleId,
+            VersionNumber = Guard.AgainstOutOfRange(versionNumber, 1, int.MaxValue),
+            EffectiveFrom = effectiveFrom,
+            Days = days,
+            StartLocalTime = start,
+            EndLocalTime = end,
+            TimeZoneId = Guard.AgainstNullOrWhiteSpace(timeZoneId),
+            GraceMinutes = Guard.AgainstOutOfRange(graceMinutes, 0, 240),
+            CountsTowardAttendance = countsTowardAttendance,
+        };
 }

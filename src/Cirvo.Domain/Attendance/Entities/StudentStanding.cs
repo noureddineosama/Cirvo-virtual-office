@@ -36,4 +36,11 @@ public sealed class StudentStanding : TenantEntity<StudentStandingId>
         AttendancePercent = attendancePercent,
         ComputedAt = now,
     };
+
+    public void Update(StudentStandingKind standing, decimal attendancePercent, DateTimeOffset now)
+    {
+        Standing = standing;
+        AttendancePercent = attendancePercent;
+        ComputedAt = now;
+    }
 }

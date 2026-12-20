@@ -3,16 +3,20 @@ using Cirvo.Application.Common.Models;
 using Cirvo.Infrastructure.Caching;
 using Cirvo.Infrastructure.DataProtection;
 using Cirvo.Infrastructure.Dispatching;
+using Cirvo.Infrastructure.Email;
 using Cirvo.Infrastructure.Idempotency;
 using Cirvo.Infrastructure.Identity;
 using Cirvo.Infrastructure.Jobs;
 using Cirvo.Infrastructure.Messaging;
+using Cirvo.Infrastructure.Notifications;
 using Cirvo.Infrastructure.Persistence.Context;
 using Cirvo.Infrastructure.Persistence.Interceptors;
 using Cirvo.Infrastructure.Redis;
 using Cirvo.Infrastructure.Repositories;
 using Cirvo.Infrastructure.Sms;
+using Cirvo.Infrastructure.Storage;
 using Cirvo.Infrastructure.Tenancy;
+using Cirvo.Infrastructure.Time;
 using Cirvo.Infrastructure.Webhooks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -59,6 +63,7 @@ public static class DependencyInjection
     {
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<IDateTimeZoneProvider>(DateTimeZoneProviders.Tzdb);
+        services.AddSingleton<ITimeZoneConverter, NodaTimeZoneConverter>();
         return services;
     }
 
@@ -92,6 +97,7 @@ public static class DependencyInjection
         services.AddSingleton<IDevOtpStore, InMemoryDevOtpStore>();
         services.TryAddSingleton<ISmsTransport, FakeSmsTransport>();
         services.AddSingleton<ISmsSender, GuardedSmsSender>();
+        services.TryAddSingleton<IEmailSender, FakeEmailSender>();
         return services;
     }
 
@@ -121,7 +127,19 @@ public static class DependencyInjection
         services.AddScoped<IPlatformStore, EfPlatformStore>();
         services.AddScoped<ITenancyStore, EfTenancyStore>();
         services.AddScoped<IWorkspaceStore, EfWorkspaceStore>();
+        services.AddScoped<ISchedulingStore, EfSchedulingStore>();
+        services.AddScoped<IAttendanceStore, EfAttendanceStore>();
+        services.AddScoped<IReportingStore, EfReportingStore>();
+        services.AddScoped<INotificationStore, EfNotificationStore>();
+        services.AddScoped<INotificationService, NotificationService>();
+        services.AddSingleton<IExportStorage, LocalSignedExportStorage>();
+        services.AddSingleton<IHeartbeatStream, RedisHeartbeatStream>();
         services.AddScoped<ExpireInvitationsJob>();
+        services.AddScoped<ScheduleSessionGeneratorJob>();
+        services.AddScoped<FinalizeAttendanceJob>();
+        services.AddScoped<HeartbeatBatchConsumerJob>();
+        services.AddScoped<RefreshReportingSummariesJob>();
+        services.AddScoped<SendScheduledSummariesJob>();
 
         services.AddDbContext<PlatformDbContext>(o => o
             .UseNpgsql(connectionString, npgsql => npgsql.MigrationsHistoryTable("__ef_migrations", "platform"))

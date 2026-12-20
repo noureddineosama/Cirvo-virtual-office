@@ -86,11 +86,39 @@ public static class ErrorCodes
         public const string DuplicatePhone = "invitation.duplicate_phone";
     }
 
+    public static class Scheduling
+    {
+        public const string RuleNotFound = "scheduling.rule_not_found";
+        public const string SessionNotFound = "scheduling.session_not_found";
+        public const string HolidayNotFound = "scheduling.holiday_not_found";
+        public const string AbsenceNotFound = "scheduling.absence_not_found";
+        public const string InvalidTimeZone = "scheduling.invalid_time_zone";
+        public const string InvalidTransition = "scheduling.invalid_transition";
+        public const string PastSessionImmutable = "scheduling.past_session_immutable";
+        public const string AbsenceAlreadyDecided = "scheduling.absence_already_decided";
+    }
+
     public static class Attendance
     {
         public const string SessionNotFound = "attendance.session_not_found";
         public const string AdjustmentReasonRequired = "attendance.adjustment_reason_required";
         public const string AlreadyFinal = "attendance.already_final";
+        public const string CorrectionNotFound = "attendance.correction_not_found";
+        public const string CorrectionAlreadyDecided = "attendance.correction_already_decided";
+        public const string SelfAdjustmentForbidden = "attendance.self_adjustment_forbidden";
+    }
+
+    public static class Reporting
+    {
+        public const string ExportNotFound = "reporting.export_not_found";
+        public const string ExportExpired = "reporting.export_expired";
+        public const string ExportSignatureInvalid = "reporting.export_signature_invalid";
+        public const string ScheduleNotFound = "reporting.schedule_not_found";
+    }
+
+    public static class Notifications
+    {
+        public const string NotFound = "notifications.not_found";
     }
 
     public static class Recording

@@ -24,11 +24,23 @@ public sealed class ReportSchedule : TenantEntity<ReportScheduleId>
 
     public DateTimeOffset? LastRunAt { get; private set; }
 
-    public static ReportSchedule Create(ReportFrequency frequency, TimeOnly sendAt, string recipientsJson) => new()
+    public static ReportSchedule Create(ReportFrequency frequency, TimeOnly sendAt, string recipientsJson, DayOfWeek? dayOfWeek = null) => new()
     {
         Id = ReportScheduleId.New(),
         Frequency = frequency,
+        DayOfWeek = dayOfWeek,
         SendAtLocalTime = sendAt,
         RecipientsJson = recipientsJson,
     };
+
+    public void Update(ReportFrequency frequency, DayOfWeek? dayOfWeek, TimeOnly sendAt, string recipientsJson, bool enabled)
+    {
+        Frequency = frequency;
+        DayOfWeek = dayOfWeek;
+        SendAtLocalTime = sendAt;
+        RecipientsJson = recipientsJson;
+        Enabled = enabled;
+    }
+
+    public void MarkRun(DateTimeOffset now) => LastRunAt = now;
 }
