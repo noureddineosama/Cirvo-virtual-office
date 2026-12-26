@@ -17,10 +17,10 @@
     <PackageVersion Include="Ardalis.Specification" Version="10.0.0" />
     <PackageVersion Include="Ardalis.Specification.EntityFrameworkCore" Version="10.0.0" />
     <!-- Messaging (ADR-006) -->
-    <PackageVersion Include="WolverineFx" Version="7.2.0" />
+    <PackageVersion Include="WolverineFx" Version="7.4.3" />
     <PackageVersion Include="WolverineFx.EntityFrameworkCore" Version="7.2.0" />
     <PackageVersion Include="WolverineFx.Postgresql" Version="7.2.0" />
-    <PackageVersion Include="WolverineFx.RuntimeCompilation" Version="7.2.0" />
+    <PackageVersion Include="WolverineFx.RuntimeCompilation" Version="7.4.3" />
     <!-- Jobs / cache -->
     <PackageVersion Include="Hangfire.Core" Version="1.8.25" />
     <PackageVersion Include="Hangfire.AspNetCore" Version="1.8.25" />
